@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jujutsu: Cursed Origins</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="top-bar">
+      <div class="brand-title">
+        <span class="badge-jjk">JUJUTSU: CURSED ORIGINS</span>
+        <h1 id="header-matchup">YUJI ITADORI <span class="vs">VS</span> MAHITO</h1>
+      </div>
+
+      <div class="audio-controls">
+        <button id="btn-missions-top" type="button" class="pixel-btn small-btn" title="Open Mission Selection">
+          MISSIONS
+        </button>
+        <button id="btn-secret-menu" type="button" class="pixel-btn small-btn secret-btn hidden" title="Open Secret Character Selection">
+          CHAR: YUJI
+        </button>
+        <button id="btn-mute" type="button" class="pixel-btn small-btn" title="Toggle Mute (M)">
+          SFX: ON
+        </button>
+        <label class="volume-wrap" for="volume-slider">
+          <span>VOL</span>
+          <input id="volume-slider" type="range" min="0" max="100" value="70" />
+        </label>
+      </div>
+    </header>
+
+    <main id="viewport-wrap">
+      <canvas id="battle-canvas" width="960" height="680"></canvas>
+
+      <!-- Title Overlay -->
+      <div id="overlay-title" class="overlay active">
+        <div class="overlay-card title-card">
+          <div class="eyebrow">SHIBUYA INCIDENT // BOSS ENCOUNTER</div>
+          <h2 class="title-main">BLACK FLASH</h2>
+          <p id="title-matchup-sub" class="title-sub">YUJI ITADORI VS. MAHITO</p>
+          <div class="title-instructions">
+            <div class="inst-row"><span class="key">WASD / ARROWS</span><span>Dodge Soul Attacks</span></div>
+            <div class="inst-row"><span class="key">SHIFT</span><span>Precision Slow Move</span></div>
+            <div class="inst-row"><span class="key">SPACE / CLICK</span><span>Time QTE for Black Flash (2.5x)</span></div>
+            <div class="inst-row"><span class="key">A / D + ENTER</span><span>Choose Battle Action</span></div>
+          </div>
+          <div class="title-actions">
+            <button id="btn-start" type="button" class="pixel-btn primary-btn">
+              START MISSION
+            </button>
+            <button id="btn-open-missions" type="button" class="pixel-btn">
+              MISSIONS
+            </button>
+            <button id="btn-title-secret" type="button" class="pixel-btn secret-btn hidden">
+              SECRET CHARACTER
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mission Selection Overlay -->
+      <div id="overlay-missions" class="overlay">
+        <div class="overlay-card mission-card">
+          <div class="eyebrow">STORY PROGRESSION // SELECT ENCOUNTER</div>
+          <h2 class="mission-screen-title">MISSION SELECT</h2>
+          <div class="chapter-tabs" role="tablist">
+            <button id="tab-chapter-1" type="button" class="pixel-btn small-btn chapter-tab selected">
+              CHAPTER 1
+            </button>
+            <button id="tab-chapter-2" type="button" class="pixel-btn small-btn chapter-tab">
+              CHAPTER 2
+            </button>
+            <button id="tab-limitless" type="button" class="pixel-btn small-btn chapter-tab limitless-tab">
+              LIMITLESS RUSH
+            </button>
+          </div>
+          <div id="mission-list" class="mission-list"></div>
+          <div class="mission-actions">
+            <button id="btn-start-mission" type="button" class="pixel-btn primary-btn">
+              START MISSION
+            </button>
+            <button id="btn-missions-back" type="button" class="pixel-btn">
+              BACK
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secret 777 Character Selection Overlay -->
+      <div id="overlay-secret" class="overlay">
+        <div class="overlay-card secret-card">
+          <div class="eyebrow secret-eyebrow">CURSED VESSEL OVERRIDE // 777</div>
+          <h2 class="secret-title">SELECT VESSEL</h2>
+          <p class="overlay-quote">Choose who confronts Mahito in battle.</p>
+
+          <div class="char-select-grid">
+            <button id="card-char-yuji" type="button" class="char-card selected">
+              <div class="char-card-tag">DEFAULT</div>
+              <div class="char-card-name">YUJI ITADORI</div>
+              <div class="char-card-desc">
+                Relentless martial artist. Chains up to 4 consecutive Black Flashes (2.5x DMG).
+              </div>
+              <div class="char-card-kit">KIT: FIGHT / DEFEND</div>
+            </button>
+
+            <button id="card-char-sukuna" type="button" class="char-card sukuna-card">
+              <div class="char-card-tag sukuna-tag">SECRET</div>
+              <div class="char-card-name">RYOMEN SUKUNA</div>
+              <div class="char-card-desc">
+                King of Curses. Unlocks DISMANTLE (3.5x DMG) &amp; cuts Mahito's Soul attacks mid-barrage.
+              </div>
+              <div class="char-card-kit">KIT: FIGHT / DISMANTLE / DEFEND</div>
+            </button>
+          </div>
+
+          <button id="btn-secret-confirm" type="button" class="pixel-btn danger-btn">
+            CONFIRM SELECTION
+          </button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="overlay-gameover" class="overlay">
+        <div class="overlay-card gameover-card">
+          <h2 class="gameover-title">YOU DIED</h2>
+          <p id="gameover-quote" class="overlay-quote">"Your soul shattered so easily, Yuji Itadori..."</p>
+          <div id="gameover-stats" class="stats-grid"></div>
+          <button id="btn-retry" type="button" class="pixel-btn danger-btn">
+            RETRY BATTLE
+          </button>
+        </div>
+      </div>
+
+      <!-- Victory / Mission Completion Overlay -->
+      <div id="overlay-victory" class="overlay">
+        <div class="overlay-card victory-card">
+          <div id="victory-eyebrow" class="eyebrow">CURSED SPIRIT EXORCISED</div>
+          <h2 id="victory-title" class="victory-title">VICTORY</h2>
+          <p id="victory-quote" class="overlay-quote">"I'm you, Mahito. I'll keep exorcising curses as long as I live."</p>
+          <div id="victory-progression" class="mission-progress-summary hidden"></div>
+          <div id="victory-stats" class="stats-grid"></div>
+          <div class="title-actions">
+            <button id="btn-victory-continue" type="button" class="pixel-btn primary-btn">
+              CONTINUE
+            </button>
+            <button id="btn-restart" type="button" class="pixel-btn">
+              FIGHT AGAIN
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Action Bar -->
+    <footer id="hud-controls">
+      <div id="player-status-strip">
+        <div id="hud-player-name" class="status-label">YUJI ITADORI</div>
+        <div id="hud-sukuna-badge" class="sukuna-badge hidden">SUKUNA MODE</div>
+        <div id="hud-choso-badge" class="choso-badge hidden">DEATH PAINTING WOMB</div>
+        <div id="hud-yuki-badge" class="yuki-badge hidden">STAR RAGE // SPECIAL GRADE</div>
+        <div id="hud-gojo-warning" class="gojo-warning-badge hidden">INFINITY DISABLED — BRAIN DAMAGE</div>
+        <div class="hp-meter-wrap">
+          <div id="hud-hp-fill" class="hp-meter-fill"></div>
+        </div>
+        <div id="hud-hp-text" class="hp-numeric">100 / 100 HP</div>
+        <div id="hud-infinity-wrap" class="infinity-meter-wrap hidden">
+          <span class="inf-label">INFINITY</span>
+          <div class="inf-bar"><div id="hud-inf-fill" class="inf-fill"></div></div>
+          <span id="hud-inf-text" class="inf-text">0/200 (0)</span>
+        </div>
+        <div id="hud-guard-badge" class="guard-badge hidden">GUARD ACTIVE (-60% DMG)</div>
+        <div id="hud-chain-badge" class="chain-badge hidden">&lt;BLACK FLASH CHAIN: 1&gt;</div>
+      </div>
+
+      <div class="command-buttons">
+        <button id="btn-attack" type="button" class="pixel-btn cmd-btn attack-btn">
+          <span class="cmd-icon">&#9876;</span> <span id="btn-attack-label">FIGHT</span>
+        </button>
+        <button id="btn-dismantle" type="button" class="pixel-btn cmd-btn dismantle-btn hidden">
+          <span class="cmd-icon">&#9986;</span> <span id="btn-dismantle-label">DISMANTLE</span>
+        </button>
+        <button id="btn-limitless" type="button" class="pixel-btn cmd-btn limitless-btn hidden">
+          <span class="cmd-icon">&#9673;</span> <span id="btn-limitless-label">LIMITLESS</span>
+        </button>
+        <button id="btn-rct" type="button" class="pixel-btn cmd-btn rct-btn hidden">
+          <span class="cmd-icon">&#10010;</span> <span id="btn-rct-label">RCT</span>
+        </button>
+        <button id="btn-infinity" type="button" class="pixel-btn cmd-btn infinity-btn hidden">
+          <span class="cmd-icon">&#8734;</span> <span id="btn-infinity-label">INFINITY</span>
+        </button>
+        <button id="btn-defend" type="button" class="pixel-btn cmd-btn defend-btn">
+          <span class="cmd-icon">&#9737;</span> DEFEND
+        </button>
+      </div>
+
+      <div id="controls-hint" class="controls-hint">
+        Select FIGHT to trigger QTE or DEFEND to reduce incoming damage.
+      </div>
+    </footer>
+  </div>
+
+  <!-- Ordered modular scripts -->
+  <script src="js/audioManager.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/particleManager.js"></script>
+  <script src="js/collisionManager.js"></script>
+  <script src="js/dialogueManager.js"></script>
+  <script src="js/qteManager.js"></script>
+  <script src="js/bulletHellManager.js"></script>
+  <script src="js/animationManager.js"></script>
+  <script src="js/missionManager.js"></script>
+  <script src="js/secretManager.js"></script>
+  <script src="js/uiManager.js"></script>
+  <script src="js/battleManager.js"></script>
+  <script src="js/gameStateManager.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
