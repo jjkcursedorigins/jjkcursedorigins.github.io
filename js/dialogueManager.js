@@ -730,6 +730,75 @@
         { speaker: 'sukuna', text: 'Do not misunderstand. Next time, I will not hold back my true arsenal.' }
       ];
     }
+
+    // ==================== CHAPTER 2 MISSION 2: THE ADAPTATION ====================
+    getC2M2RecoverLines() {
+      return [
+        { speaker: 'sukuna', text: 'Not bad... You actually managed to stagger me, Satoru Gojo.' },
+        { speaker: 'gojo', text: 'Still standing? Let us keep going then!' },
+        { speaker: 'sukuna', text: 'With pleasure. Eight-Handled Sword Divergent Sila Divine General—Mahoraga!' }
+      ];
+    }
+
+    getC2M2SummonLines() {
+      return [
+        { speaker: 'gojo', text: 'Mahoraga?! So you ARE planning to use it to adapt to my Infinity!' },
+        { speaker: 'sukuna', text: 'Three spins of the wheel. Strike my soul to delay it if you can!' }
+      ];
+    }
+
+    getC2M2SpinLine(spins) {
+      if (spins === 1) return { speaker: 'gojo', text: 'Tch—the Dharma Wheel just spun once! (1 / 3)' };
+      if (spins === 2) return { speaker: 'sukuna', text: 'Two spins. Only one more turn until your Infinity is worthless!' };
+      return { speaker: 'sukuna', text: 'Three spins complete. Now witness adaptation!' };
+    }
+
+    getC2M2AdaptDemoLines() {
+      return [
+        { speaker: 'gojo', text: 'Three spins... Wait—what is Mahoraga doing?!' },
+        { speaker: 'gojo', text: 'Ghh?! That slash just cut straight through my Infinity!' }
+      ];
+    }
+
+    getC2M2SukunaLearnLines() {
+      return [
+        { speaker: 'sukuna', text: 'Magnificent, Mahoraga! That is the exact model I needed.' },
+        { speaker: 'sukuna', text: 'Not targeting you, Satoru Gojo—targeting the space you exist within. World Cutting Slash is mine!' },
+        { speaker: 'gojo', text: 'Sukuna copied it?! I have to dodge that at all costs!' }
+      ];
+    }
+
+    getC2M2SoulStrikeReaction(reversed = false) {
+      if (reversed) {
+        return this.pickRandom([
+          { speaker: 'gojo', text: 'Soul Strike! Knocked Mahoraga’s adaptation wheel back a spin!' },
+          { speaker: 'sukuna', text: 'Tch! Disrupting my soul delayed the adaptation?!' }
+        ]);
+      }
+      return this.pickRandom([
+        { speaker: 'sukuna', text: 'Ghh...! Another direct hit to the soul!' },
+        { speaker: 'gojo', text: 'Right on target! Keep pushing him back!' }
+      ]);
+    }
+
+    getC2M2Taunt(isMahoragaTurn, worldSlashUnlocked) {
+      if (isMahoragaTurn) {
+        return this.pickRandom([
+          { speaker: 'sukuna', text: 'Advance, Mahoraga! Let its blade test your Infinity!' },
+          { speaker: 'gojo', text: "Infinity blocks Mahoraga's orbs—just watch the wheel!" }
+        ]);
+      }
+      if (worldSlashUnlocked) {
+        return this.pickRandom([
+          { speaker: 'sukuna', text: 'Your Infinity means nothing now. Brace for World Cutting Slash!' },
+          { speaker: 'gojo', text: 'Watch his hands... World Cutting Slash or Domain Amplification!' }
+        ]);
+      }
+      return this.pickRandom([
+        { speaker: 'sukuna', text: 'Domain Amplification! Let us see how long you hold out!' },
+        { speaker: 'gojo', text: 'Land Soul Strikes to keep that wheel from turning three times!' }
+      ]);
+    }
   }
 
   global.Game = global.Game || {};

@@ -27,6 +27,9 @@
       this.starRageChainLevel = 1;
       this.maxStarRageBannerTimer = 0;
       this.soulStrikeBannerTimer = 0;
+      this.wheelSpinBannerTimer = 0;
+      this.wheelSpinText = '';
+      this.wheelSpinColor = '#facc15';
 
       // Phase transition / Victory / Mission 2, 3, 4 & 5 cinematics
       this.phaseCutscene = null;
@@ -46,6 +49,9 @@
       this.transfigurationAnim = null; // { x, y, timer, duration, onDone }
       this.c2m1Intro = null;           // { stage, timer, kenjakuAlpha, onDone }
       this.c2m1Stagger = null;         // { stage, fadeAlpha, timer, duration, onDone }
+      this.c2m2Intro = null;           // { stage: 'RECOVER'|'SUMMON', mahoragaAlpha }
+      this.c2m2AdaptCutscene = null;   // { stage: 'WHEEL'|'DEMO'|'LEARN' }
+      this.mahoragaState = { active: false, spins: 0, wheelAngle: 0, targetWheelAngle: 0, adapted: false };
       this.shrineClash = null;         // { count, target, timer, maxTimer, result }
       this.chosoRegenVisual = 0;
     }
@@ -450,6 +456,16 @@
       if (this.soulStrikeBannerTimer > 0) {
         this.soulStrikeBannerTimer = Math.max(0, this.soulStrikeBannerTimer - dt);
       }
+      if (this.wheelSpinBannerTimer > 0) {
+        this.wheelSpinBannerTimer = Math.max(0, this.wheelSpinBannerTimer - dt);
+      }
+      if (this.mahoragaState.active) {
+        this.mahoragaState.wheelAngle +=
+          (this.mahoragaState.targetWheelAngle - this.mahoragaState.wheelAngle) * Math.min(1, dt * 8);
+      }
+      if (this.c2m2Intro && this.c2m2Intro.stage === 'SUMMON') {
+        this.c2m2Intro.mahoragaAlpha = Math.min(1, this.c2m2Intro.mahoragaAlpha + dt * 1.4);
+      }
 
       if (this.c2m1Intro) {
         this.c2m1Intro.timer += dt;
@@ -762,6 +778,36 @@
         return;
       }
 
+      // Chapter 2 Mission 2 Opening Cutscene & Adaptation Complete Cutscene
+      if (this.c2m2Intro && bossId === 'sukuna_mahoraga') {
+        Sprites.drawGojo(ctx, 250, 245, 5, 'windup', false);
+        Sprites.drawSukunaBoss(ctx, 470, 222, 1, 'attack', time, false, false);
+        if (this.c2m2Intro.stage === 'SUMMON') {
+          ctx.save();
+          ctx.globalAlpha = this.c2m2Intro.mahoragaAlpha;
+          Sprites.drawMahoraga(ctx, 650, 224, time, 0, this.mahoragaState.wheelAngle, false);
+          ctx.restore();
+        }
+        return;
+      }
+
+      if (this.c2m2AdaptCutscene && bossId === 'sukuna_mahoraga') {
+        Sprites.drawGojo(ctx, 250, 245, 5, 'windup', this.c2m2AdaptCutscene.stage === 'DEMO');
+        Sprites.drawSukunaBoss(ctx, 470, 222, 1, 'attack', time, false, false);
+        Sprites.drawMahoraga(ctx, 640, 220, time, 3, this.mahoragaState.wheelAngle, true);
+        if (this.c2m2AdaptCutscene.stage === 'DEMO') {
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(150, 310);
+          ctx.lineTo(350, 175);
+          ctx.stroke();
+          ctx.restore();
+        }
+        return;
+      }
+
       // Chapter 2 Mission 1 Stagger Ending
       if (this.c2m1Stagger && bossId === 'sukuna_unsealed') {
         Sprites.drawGojo(ctx, 270, 245, 5, 'windup', false);
@@ -935,7 +981,20 @@
           ctx.globalAlpha = bossDeadFade;
         }
         const shakeX = this.mahitoHitFlash > 0 ? Math.round((Math.random() - 0.5) * 14) : 0;
-        if (bossId === 'sukuna_boss' || bossId === 'sukuna_unsealed') {
+        if (bossId === 'sukuna_mahoraga') {
+          Sprites.drawSukunaBoss(
+            ctx,
+            415 + shakeX,
+            218,
+            phase,
+            this.mahitoExpr,
+            time,
+            this.mahitoHitFlash > 0,
+            false
+          );
+          const ms = this.mahoragaState;
+          Sprites.drawMahoraga(ctx, 615, 222, time, ms.spins, ms.wheelAngle, ms.adapted);
+        } else if (bossId === 'sukuna_boss' || bossId === 'sukuna_unsealed') {
           Sprites.drawSukunaBoss(
             ctx,
             480 + shakeX,
@@ -1074,6 +1133,21 @@
         ctx.fillText('SOUL STRIKE!', 484, 95);
         ctx.fillStyle = Math.sin(time * 38) > 0 ? '#38bdf8' : '#ffffff';
         ctx.fillText('SOUL STRIKE!', 480, 91);
+        ctx.restore();
+      }
+
+      if (this.wheelSpinBannerTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.wheelSpinBannerTimer * 2.2);
+        ctx.fillStyle = 'rgba(18, 12, 4, 0.9)';
+        ctx.fillRect(150, 124, 660, 44);
+        ctx.strokeStyle = this.wheelSpinColor;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(150, 124, 660, 44);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 13px "Press Start 2P", monospace';
+        ctx.fillStyle = this.wheelSpinColor;
+        ctx.fillText(this.wheelSpinText, 480, 152);
         ctx.restore();
       }
 

@@ -15,7 +15,9 @@
         mission4Completed: false,
         mission5Unlocked: false,
         mission5Completed: false,
-        mission6Completed: false
+        mission6Completed: false,
+        mission7Unlocked: false,
+        mission7Completed: false
       };
       this.loadProgress();
       this.selectedChapter = 1;
@@ -98,12 +100,13 @@
           id: 'mission7',
           chapter: 2,
           number: 7,
-          title: 'MISSION 2: ???',
-          subtitle: 'Chapter 2 — Coming Soon',
-          description: 'Placeholder encounter for Chapter 2. Further battles await...',
+          title: 'MISSION 2: THE ADAPTATION',
+          subtitle: 'Chapter 2 — Gojo Satoru vs. Sukuna & Mahoraga',
+          description:
+            'Sukuna summons Mahoraga! Delay its 3-spin adaptation with Soul Strikes—or survive Sukuna learning World Cutting Slash.',
           allowSukuna: false,
-          forcedCharacter: null,
-          comingSoon: true
+          forcedCharacter: 'gojo',
+          comingSoon: false
         },
         {
           id: 'mission8',
@@ -148,6 +151,8 @@
           this.progress.mission5Unlocked = !!parsed.mission5Unlocked || !!parsed.mission4Completed;
           this.progress.mission5Completed = !!parsed.mission5Completed;
           this.progress.mission6Completed = !!parsed.mission6Completed;
+          this.progress.mission7Unlocked = !!parsed.mission7Unlocked || !!parsed.mission6Completed;
+          this.progress.mission7Completed = !!parsed.mission7Completed;
         }
       } catch (_) {}
     }
@@ -165,6 +170,7 @@
       if (missionId === 'mission3') return this.progress.mission3Unlocked;
       if (missionId === 'mission4') return this.progress.mission4Unlocked;
       if (missionId === 'mission5') return this.progress.mission5Unlocked;
+      if (missionId === 'mission7') return this.progress.mission7Unlocked;
       return false;
     }
 
@@ -175,6 +181,7 @@
       if (missionId === 'mission4') return this.progress.mission4Completed;
       if (missionId === 'mission5') return this.progress.mission5Completed;
       if (missionId === 'mission6') return this.progress.mission6Completed;
+      if (missionId === 'mission7') return this.progress.mission7Completed;
       return false;
     }
 
@@ -220,6 +227,9 @@
         this.progress.mission5Completed = true;
       } else if (missionId === 'mission6') {
         this.progress.mission6Completed = true;
+        this.progress.mission7Unlocked = true;
+      } else if (missionId === 'mission7') {
+        this.progress.mission7Completed = true;
       }
       this.saveProgress();
     }

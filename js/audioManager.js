@@ -1021,6 +1021,43 @@
       this._playTone({ time: t, freq: 320, endFreq: 1240, type: 'triangle', duration: 0.35, gain: 0.22 });
       this._playNoise({ time: t + 0.08, freq: 4800, endFreq: 900, duration: 0.32, gain: 0.28, filterType: 'bandpass' });
     }
+
+    playMahoragaSummon() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 65.4, endFreq: 38, type: 'sawtooth', duration: 0.9, gain: 0.35 });
+      this._playTone({ time: t + 0.1, freq: 110, type: 'triangle', duration: 0.85, gain: 0.28 });
+      this._playNoise({ time: t, freq: 520, endFreq: 180, duration: 0.75, gain: 0.26, filterType: 'lowpass' });
+    }
+
+    playWheelSpin(spinNum = 1) {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const pitch = 392 + spinNum * 65;
+      // Dharma wheel click + resonant bronze chime
+      this._playNoise({ time: t, freq: 2400, endFreq: 900, duration: 0.09, gain: 0.24, filterType: 'bandpass' });
+      this._playTone({ time: t + 0.04, freq: pitch, type: 'sine', duration: 0.55, gain: 0.32 });
+      this._playTone({ time: t + 0.04, freq: pitch * 1.5, type: 'triangle', duration: 0.45, gain: 0.14 });
+    }
+
+    playWheelReverse() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 520, endFreq: 260, type: 'triangle', duration: 0.26, gain: 0.24 });
+    }
+
+    playAdaptationComplete() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 293.66, type: 'sine', duration: 0.7, gain: 0.35 });
+      this._playTone({ time: t + 0.06, freq: 440, type: 'triangle', duration: 0.65, gain: 0.24 });
+      this._playTone({ time: t + 0.12, freq: 587.33, type: 'sawtooth', duration: 0.6, gain: 0.18 });
+      this._playNoise({ time: t + 0.18, freq: 3600, endFreq: 420, duration: 0.5, gain: 0.32, filterType: 'bandpass' });
+    }
   }
 
   global.Game = global.Game || {};

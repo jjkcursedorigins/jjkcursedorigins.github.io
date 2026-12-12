@@ -67,6 +67,7 @@
       this.infinityActive = !!opts.infinityActive;
       this.survivalTime = opts.survivalTime || 0;
       this.forcePattern = opts.forcePattern || null;
+      this.worldSlashUnlocked = !!opts.worldSlashUnlocked;
 
       this.soul.x = arena.x + arena.w / 2;
       this.soul.y = arena.y + arena.h / 2;
@@ -113,7 +114,11 @@
 
     _pickPattern(phase) {
       let pool;
-      if (this.bossId === 'sukuna_unsealed') {
+      if (this.bossId === 'sukuna_mahoraga') {
+        pool = this.worldSlashUnlocked
+          ? ['SUKUNA_WORLD_CUTTING_SLASH', 'SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST']
+          : ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST'];
+      } else if (this.bossId === 'sukuna_unsealed') {
         pool = ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST'];
       } else if (this.bossId === 'sukuna_boss') {
         pool = [
@@ -250,7 +255,10 @@
         SUKUNA_DA_STRIKE: 'DOMAIN AMPLIFICATION: SURGE',
         SUKUNA_DA_RUSH: 'DOMAIN AMPLIFICATION: BARRAGE',
         SUKUNA_DA_TEMPEST: 'DOMAIN AMPLIFICATION: TEMPEST',
-        SUKUNA_SHRINE_PUNISH: 'MALEVOLENT SHRINE'
+        SUKUNA_SHRINE_PUNISH: 'MALEVOLENT SHRINE',
+        MAHORAGA_WHEEL_BARRAGE: 'MAHORAGA: DHARMA BARRAGE',
+        MAHORAGA_SWORD_SWEEP: 'MAHORAGA: SWORD OF EXTERMINATION',
+        MAHORAGA_ADAPTIVE_ORBS: 'MAHORAGA: ADAPTIVE SURGE'
       };
       return map[this.patternName] || 'CURSED ATTACK';
     }
@@ -2815,6 +2823,73 @@
             life: 3.0,
             bypassesInfinity: true,
             isDomainAmp: true
+          });
+        }
+      } else if (this.patternName === 'MAHORAGA_WHEEL_BARRAGE') {
+        this.spawnClock = 0.72;
+        this.waveCount++;
+        const cx = arena.x + arena.w / 2;
+        const cy = arena.y + 32;
+        const count = 10;
+        this.audio.playBulletFire(0.9);
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + this.waveCount * 0.35;
+          this._spawnBullet({
+            kind: 'orb',
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * 185,
+            vy: Math.sin(ang) * 185,
+            radius: 7,
+            damage: 16,
+            color: '#facc15',
+            coreColor: '#ffffff',
+            life: 3.2,
+            bypassesInfinity: false
+          });
+        }
+      } else if (this.patternName === 'MAHORAGA_SWORD_SWEEP') {
+        this.spawnClock = 0.68;
+        this.waveCount++;
+        const fromLeft = this.waveCount % 2 === 0;
+        const sx = fromLeft ? arena.x - 14 : arena.x + arena.w + 14;
+        const vx = fromLeft ? 235 : -235;
+        this.audio.playBulletFire(1.0);
+        for (let k = 0; k < 5; k++) {
+          const sy = arena.y + 28 + (k * (arena.h - 56)) / 4;
+          this._spawnBullet({
+            kind: 'orb',
+            x: sx,
+            y: sy,
+            vx,
+            vy: 0,
+            radius: 7.5,
+            damage: 18,
+            color: '#e2e8f0',
+            coreColor: '#facc15',
+            life: 3.0,
+            bypassesInfinity: false
+          });
+        }
+      } else if (this.patternName === 'MAHORAGA_ADAPTIVE_ORBS') {
+        this.spawnClock = 0.62;
+        this.waveCount++;
+        this.audio.playBulletFire(0.8);
+        for (let i = 0; i < 4; i++) {
+          const pt = this._randomPerimeterPoint(arena, 16);
+          const ang = Math.atan2(this.soul.y - pt.y, this.soul.x - pt.x) + (i - 1.5) * 0.12;
+          this._spawnBullet({
+            kind: 'orb',
+            x: pt.x,
+            y: pt.y,
+            vx: Math.cos(ang) * 205,
+            vy: Math.sin(ang) * 205,
+            radius: 6.5,
+            damage: 16,
+            color: '#fb923c',
+            coreColor: '#ffffff',
+            life: 3.0,
+            bypassesInfinity: false
           });
         }
       } else if (this.patternName === 'SUKUNA_SHRINE_PUNISH') {

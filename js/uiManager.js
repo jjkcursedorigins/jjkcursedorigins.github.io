@@ -249,12 +249,13 @@
         missionId === 'mission4' ||
         missionId === 'mission5' ||
         missionId === 'mission6' ||
+        missionId === 'mission7' ||
         missionId === 'mission_limitless' ||
         secret.missionRestricted;
       const isChoso = missionId === 'mission3';
       const isYuki = missionId === 'mission5';
       const isGojo = missionId === 'mission_limitless';
-      const isGojoC2M1 = missionId === 'mission6';
+      const isGojoC2M1 = missionId === 'mission6' || missionId === 'mission7';
       const isSukuna = !restricted && secret.isSukuna();
       this.btnSecretMenu.classList.toggle('hidden', !secret.unlocked || restricted);
       this.btnTitleSecret.classList.toggle('hidden', !secret.unlocked || restricted);
@@ -290,7 +291,9 @@
       }
 
       const bossLabel =
-        missionId === 'mission6' || missionId === 'mission_limitless'
+        missionId === 'mission7'
+          ? 'SUKUNA & MAHORAGA'
+          : missionId === 'mission6' || missionId === 'mission_limitless'
           ? 'RYOMEN SUKUNA'
           : missionId === 'mission5'
           ? 'KENJAKU'
@@ -690,7 +693,20 @@
         this.victoryProgression.classList.remove('hidden');
         this.victoryProgression.innerHTML = `
           <div class="mps-row"><span>CHAPTER 2 — MISSION 1: THE UNSEALING</span><span class="mps-status-done">COMPLETED</span></div>
+          <div class="mps-row"><span>CHAPTER 2 — MISSION 2: THE ADAPTATION</span><span class="mps-status-open">UNLOCKED</span></div>
           <div class="mps-note">Sukuna staggered at 50% HP through Soul Strikes.</div>
+        `;
+        this.btnRestart.classList.remove('hidden');
+        this.victoryStats.innerHTML = this._renderStatsHTML(stats);
+      } else if (name === 'VICTORY_C2M2') {
+        this.overlayVictory.classList.add('active');
+        this.victoryEyebrow.textContent = 'CHAPTER 2 // MISSION 2 COMPLETE — THE ADAPTATION';
+        this.victoryTitle.textContent = 'VICTORY';
+        this.victoryQuote.textContent = '"Even with Mahoraga\'s wheel, you could not outlast me."';
+        this.victoryProgression.classList.remove('hidden');
+        this.victoryProgression.innerHTML = `
+          <div class="mps-row"><span>CHAPTER 2 — MISSION 2: THE ADAPTATION</span><span class="mps-status-done">COMPLETED</span></div>
+          <div class="mps-note">Sukuna defeated before Mahoraga could seal your fate.</div>
         `;
         this.btnRestart.classList.remove('hidden');
         this.victoryStats.innerHTML = this._renderStatsHTML(stats);
@@ -731,6 +747,8 @@
         battleState.turnState === 'M4_REFUSAL' ||
         battleState.turnState === 'C2M1_INTRO' ||
         battleState.turnState === 'C2M1_STAGGER' ||
+        battleState.turnState === 'C2M2_INTRO' ||
+        battleState.turnState === 'C2M2_ADAPT' ||
         battleState.turnState === 'ENDED'
       ) {
         return;
@@ -749,9 +767,14 @@
       const isKenjaku = battleState.bossId === 'kenjaku';
       const isSukunaBoss = battleState.bossId === 'sukuna_boss';
       const isSukunaUnsealed = battleState.bossId === 'sukuna_unsealed';
+      const isSukunaMaho = battleState.bossId === 'sukuna_mahoraga';
       ctx.textAlign = 'center';
       ctx.font = '11px "Press Start 2P", monospace';
-      const title = isSukunaUnsealed
+      const title = isSukunaMaho
+        ? battleState.worldSlashUnlocked
+          ? 'SUKUNA & MAHORAGA // ADAPTED (WORLD SLASH UNLOCKED)'
+          : `SUKUNA & MAHORAGA // WHEEL: ${battleState.adaptationSpins || 0}/3 SPINS`
+        : isSukunaUnsealed
         ? 'RYOMEN SUKUNA // STAGGER AT 50% HP'
         : isSukunaBoss
         ? `RYOMEN SUKUNA // LIMITLESS RUSH (${Math.floor((battleState.survivalTime || 0) / 60)}:${((battleState.survivalTime || 0) % 60).toFixed(1).padStart(4, '0')})`
@@ -805,7 +828,7 @@
       ctx.strokeRect(barX - 2, barY - 2, barW + 4, barH + 4);
 
       const ratio = Math.max(0, battleState.mahitoHp / battleState.mahitoMaxHp);
-      ctx.fillStyle = isSukunaBoss || isSukunaUnsealed
+      ctx.fillStyle = isSukunaBoss || isSukunaUnsealed || isSukunaMaho
         ? '#dc2626'
         : isChosoBoss
         ? battleState.phase === 3
@@ -828,7 +851,7 @@
       if (isSukunaUnsealed) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(Math.round(barX + barW * 0.5), barY, 3, barH);
-      } else if (!isSukunaBoss) {
+      } else if (!isSukunaBoss && !isSukunaMaho) {
         ctx.fillStyle = '#000000';
         ctx.fillRect(Math.round(barX + barW * 0.6), barY, 3, barH);
         ctx.fillRect(Math.round(barX + barW * 0.25), barY, 3, barH);
@@ -843,7 +866,7 @@
       ctx.fillText(`${battleState.mahitoHp} / ${battleState.mahitoMaxHp}`, 480, barY + 14);
 
       // Bottom-canvas Player HP summary strip
-      const isGojoPlayer = battleState.character === 'gojo' && (battleState.missionId === 'mission_limitless' || battleState.missionId === 'mission6');
+      const isGojoPlayer = battleState.character === 'gojo' && (battleState.missionId === 'mission_limitless' || battleState.missionId === 'mission6' || battleState.missionId === 'mission7');
       const isChosoPlayer = battleState.character === 'choso' && battleState.missionId === 'mission3';
       const isYukiPlayer = battleState.character === 'yuki' && battleState.missionId === 'mission5';
       const isSukuna = !isGojoPlayer && !isChosoPlayer && !isYukiPlayer && battleState.character === 'sukuna';

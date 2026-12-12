@@ -1481,6 +1481,73 @@
       }
       this.drawGrid(ctx, body, p, cx, cy + bob, px, { tint });
       ctx.restore();
+    },
+
+    drawAdaptationWheel(ctx, cx, cy, radius, angle, spins = 0, adapted = false) {
+      ctx.save();
+      ctx.translate(Math.round(cx), Math.round(cy));
+      ctx.rotate(angle);
+
+      const col = adapted ? '#f43f5e' : spins >= 2 ? '#fb923c' : '#facc15';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#09050a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5);
+        ctx.lineTo(Math.cos(a) * (radius + 6), Math.sin(a) * (radius + 6));
+        ctx.stroke();
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (radius + 6), Math.sin(a) * (radius + 6), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    drawMahoraga(ctx, cx, cy, time, spins = 0, wheelAngle = 0, adapted = false) {
+      const bob = Math.round(Math.sin(time * 2.8) * 3);
+      const px = 4;
+      const p = {
+        W: '#e2e8f0', // pale bone white
+        w: '#94a3b8', // shadow
+        X: '#1e1b4b', // dark markings
+        K: '#0f172a', // waistcloth / shadow
+        G: '#facc15', // gold accents
+        R: adapted ? '#f43f5e' : '#cbd5e1' // sword arm
+      };
+      const body = [
+        '...W........W...',
+        '..WW..WWWW..WW..',
+        '..WWWWWWWWWWWW..',
+        '...WWWWXXWWWW...',
+        '....WWXXXXWW....',
+        '....WWWWWWWW....',
+        '..WWWWWWWWWWWW..',
+        '.WWWWwWWWWwWWWW.',
+        '.WW..WWWWWW..WW.',
+        '.W...WWWWWW...RR',
+        '.....KKKKKK...RR',
+        '....KKKKKKKK..RR',
+        '....KKK..KKK....',
+        '...WWw....wWW...',
+        '...WW......WW...'
+      ];
+      ctx.save();
+      this.drawAdaptationWheel(ctx, cx, cy + bob - 48, 22, wheelAngle, spins, adapted);
+      this.drawGrid(ctx, body, p, cx, cy + bob, px);
+      ctx.restore();
     }
   };
 

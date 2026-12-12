@@ -51,7 +51,7 @@
       const mId = this.missions.selectedMissionId;
       const activeMId = this.state === 'PLAYING' ? this.battle.missionId : mId;
       if (this.state === 'PLAYING') {
-        if (activeMId === 'mission6' || activeMId === 'mission_limitless') this.secret.setMissionRestricted(true, 'gojo');
+        if (activeMId === 'mission6' || activeMId === 'mission7' || activeMId === 'mission_limitless') this.secret.setMissionRestricted(true, 'gojo');
         else if (activeMId === 'mission5') this.secret.setMissionRestricted(true, 'yuki');
         else if (activeMId === 'mission4') this.secret.setMissionRestricted(true, 'yuji');
         else if (activeMId === 'mission3') this.secret.setMissionRestricted(true, 'choso');
@@ -104,6 +104,7 @@
           this.battle.missionId === 'mission4' ||
           this.battle.missionId === 'mission5' ||
           this.battle.missionId === 'mission6' ||
+          this.battle.missionId === 'mission7' ||
           this.battle.missionId === 'mission_limitless')
       ) {
         return;
@@ -125,7 +126,8 @@
         this.state === 'VICTORY_CHOSO_M3' ||
         this.state === 'VICTORY_YUJI_M4' ||
         this.state === 'VICTORY_YUKI_M5' ||
-        this.state === 'VICTORY_C2M1'
+        this.state === 'VICTORY_C2M1' ||
+        this.state === 'VICTORY_C2M2'
       ) {
         const snap = this.battle.getSnapshot();
         this.ui.showOverlay(this.state, snap, snap.character);
@@ -191,6 +193,11 @@
           this.state = 'VICTORY_C2M1';
           this._syncAllUI();
           this.ui.showOverlay('VICTORY_C2M1', stats, 'gojo');
+        } else if (outcome === 'VICTORY_C2M2') {
+          this.missions.completeMission('mission7');
+          this.state = 'VICTORY_C2M2';
+          this._syncAllUI();
+          this.ui.showOverlay('VICTORY_C2M2', stats, 'gojo');
         } else {
           this.state = 'GAME_OVER';
           this.ui.showOverlay('GAME_OVER', stats, stats.character);
@@ -259,6 +266,7 @@
             this.battle.missionId === 'mission4' ||
             this.battle.missionId === 'mission5' ||
             this.battle.missionId === 'mission6' ||
+            this.battle.missionId === 'mission7' ||
             this.battle.missionId === 'mission_limitless')) ||
         (this.state !== 'PLAYING' &&
           (this.missions.selectedMissionId === 'mission2' ||
@@ -266,6 +274,7 @@
             this.missions.selectedMissionId === 'mission4' ||
             this.missions.selectedMissionId === 'mission5' ||
             this.missions.selectedMissionId === 'mission6' ||
+            this.missions.selectedMissionId === 'mission7' ||
             this.missions.selectedMissionId === 'mission_limitless'));
       if (
         !isRestrictedMission &&
@@ -336,7 +345,8 @@
             this.state === 'VICTORY_CHOSO_M3' ||
             this.state === 'VICTORY_YUJI_M4' ||
             this.state === 'VICTORY_YUKI_M5' ||
-            this.state === 'VICTORY_C2M1'
+            this.state === 'VICTORY_C2M1' ||
+            this.state === 'VICTORY_C2M2'
           ) {
             this.openMissionSelect();
           } else {
@@ -432,7 +442,9 @@
           ts === 'M4_MEMORY' ||
           ts === 'M4_REFUSAL' ||
           ts === 'C2M1_INTRO' ||
-          ts === 'C2M1_STAGGER') &&
+          ts === 'C2M1_STAGGER' ||
+          ts === 'C2M2_INTRO' ||
+          ts === 'C2M2_ADAPT') &&
         (e.code === 'Space' || e.code === 'Enter') &&
         !e.repeat
       ) {
@@ -459,7 +471,9 @@
         ts === 'M4_MEMORY' ||
         ts === 'M4_REFUSAL' ||
         ts === 'C2M1_INTRO' ||
-        ts === 'C2M1_STAGGER'
+        ts === 'C2M1_STAGGER' ||
+        ts === 'C2M2_INTRO' ||
+        ts === 'C2M2_ADAPT'
       ) {
         this.dialogue.advance();
       }
@@ -512,7 +526,8 @@
         this.state === 'VICTORY_CHOSO_M3' ||
         this.state === 'VICTORY_YUJI_M4' ||
         this.state === 'VICTORY_YUKI_M5' ||
-        this.state === 'VICTORY_C2M1'
+        this.state === 'VICTORY_C2M1' ||
+        this.state === 'VICTORY_C2M2'
           ? 'VICTORY'
           : this.state === 'GAME_OVER'
           ? 'GAME_OVER'
