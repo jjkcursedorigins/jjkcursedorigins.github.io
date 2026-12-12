@@ -402,6 +402,7 @@
       this.guardBadge.classList.toggle('hidden', !battleState.defending);
 
       const isGojo = battleState.character === 'gojo' && battleState.missionId === 'mission_limitless';
+      const isGojoC2M2 = battleState.character === 'gojo' && battleState.missionId === 'mission7';
       const isChoso = battleState.character === 'choso' && battleState.missionId === 'mission3';
       const isYuki = battleState.character === 'yuki' && battleState.missionId === 'mission5';
 
@@ -420,8 +421,8 @@
 
       // Combo Chain Badge
       this.hudChainBadge.classList.toggle('starrage', isYuki);
-      this.hudChainBadge.classList.toggle('limitless', isGojo);
-      if (isGojo) {
+      this.hudChainBadge.classList.toggle('limitless', isGojo || isGojoC2M2);
+      if (isGojo || isGojoC2M2) {
         if (battleState.limChainCount > 0) {
           this.hudChainBadge.classList.remove('hidden');
           const names = ['LAPSE BLUE', 'REVERSAL RED', 'IMAGINARY PURPLE', 'HOLLOW PURPLE'];
@@ -494,8 +495,9 @@
 
       // Gojo LIMITLESS, RCT, INFINITY buttons
       const showGojoCmds = isGojo && !isForcedDefend;
-      this.btnLimitless.classList.toggle('hidden', !(showGojoCmds && !isFollowUp && menuMode !== 'DODGE'));
-      this.btnLimitless.disabled = !(isGojo && isNormalMenu);
+      const showLimBtn = (isGojo || isGojoC2M2) && !isForcedDefend && !isFollowUp && menuMode !== 'DODGE';
+      this.btnLimitless.classList.toggle('hidden', !showLimBtn);
+      this.btnLimitless.disabled = !((isGojo || isGojoC2M2) && isNormalMenu);
 
       this.btnRCT.classList.toggle('hidden', !(showGojoCmds && !isFollowUp && menuMode !== 'DODGE'));
       const rctCd = battleState.rctCooldown || 0;
@@ -532,7 +534,7 @@
       const menuActive = isNormalMenu || isFollowUp || isForcedDefend;
       this.btnAttack.classList.toggle('selected', menuActive && this.selectedMenuIndex === 0 && !isForcedDefend);
       this.btnDismantle.classList.toggle('selected', menuActive && showDismantle && this.selectedMenuIndex === 1 && canDismantleNow);
-      this.btnLimitless.classList.toggle('selected', menuActive && isGojo && this.selectedMenuIndex === 3 && isNormalMenu);
+      this.btnLimitless.classList.toggle('selected', menuActive && (isGojo || isGojoC2M2) && this.selectedMenuIndex === 3 && isNormalMenu);
       this.btnRCT.classList.toggle('selected', menuActive && isGojo && this.selectedMenuIndex === 4 && isNormalMenu && rctCd === 0);
       this.btnInfinity.classList.toggle('selected', menuActive && isGojo && this.selectedMenuIndex === 5 && canInf);
       this.btnDefend.classList.toggle('selected', menuActive && (isForcedDefend || this.selectedMenuIndex === 2));
@@ -706,7 +708,7 @@
         this.victoryProgression.classList.remove('hidden');
         this.victoryProgression.innerHTML = `
           <div class="mps-row"><span>CHAPTER 2 — MISSION 2: THE ADAPTATION</span><span class="mps-status-done">COMPLETED</span></div>
-          <div class="mps-note">Sukuna defeated before Mahoraga could seal your fate.</div>
+          <div class="mps-note">Sukuna staggered at 25% HP — Chapter 2, Mission 2 completed.</div>
         `;
         this.btnRestart.classList.remove('hidden');
         this.victoryStats.innerHTML = this._renderStatsHTML(stats);
@@ -749,6 +751,7 @@
         battleState.turnState === 'C2M1_STAGGER' ||
         battleState.turnState === 'C2M2_INTRO' ||
         battleState.turnState === 'C2M2_ADAPT' ||
+        battleState.turnState === 'C2M2_STAGGER' ||
         battleState.turnState === 'ENDED'
       ) {
         return;
@@ -851,6 +854,9 @@
       if (isSukunaUnsealed) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(Math.round(barX + barW * 0.5), barY, 3, barH);
+      } else if (isSukunaMaho) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(Math.round(barX + barW * 0.25), barY, 3, barH);
       } else if (!isSukunaBoss && !isSukunaMaho) {
         ctx.fillStyle = '#000000';
         ctx.fillRect(Math.round(barX + barW * 0.6), barY, 3, barH);

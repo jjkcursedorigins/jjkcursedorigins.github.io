@@ -51,6 +51,7 @@
       this.c2m1Stagger = null;         // { stage, fadeAlpha, timer, duration, onDone }
       this.c2m2Intro = null;           // { stage: 'RECOVER'|'SUMMON', mahoragaAlpha }
       this.c2m2AdaptCutscene = null;   // { stage: 'WHEEL'|'DEMO'|'LEARN' }
+      this.c2m2Stagger = null;         // { stage: 'DIALOGUE'|'FADE'|'DONE', fadeAlpha, timer, duration, onDone }
       this.mahoragaState = { active: false, spins: 0, wheelAngle: 0, targetWheelAngle: 0, adapted: false };
       this.shrineClash = null;         // { count, target, timer, maxTimer, result }
       this.chosoRegenVisual = 0;
@@ -156,7 +157,9 @@
 
       if (damage > 0) {
         this.triggerMahitoHit(isBF || isConv || isSR || isLim || isCrit || isSoulStrike ? 0.45 : 0.22, 'hit');
-        const limNames = ['LAPSE BLUE!', 'REVERSAL RED!', 'IMAGINARY PURPLE! (UNHEALABLE)', 'HOLLOW PURPLE! (UNHEALABLE)'];
+        const limNames = opts.noUnhealable
+          ? ['LAPSE BLUE!', 'REVERSAL RED!', 'IMAGINARY PURPLE!', 'HOLLOW PURPLE!']
+          : ['LAPSE BLUE!', 'REVERSAL RED!', 'IMAGINARY PURPLE! (UNHEALABLE)', 'HOLLOW PURPLE! (UNHEALABLE)'];
         const limColors = ['#38bdf8', '#ef4444', '#a855f7', '#c084fc'];
         this.particles.spawnDamageText(
           480,
@@ -465,6 +468,15 @@
       }
       if (this.c2m2Intro && this.c2m2Intro.stage === 'SUMMON') {
         this.c2m2Intro.mahoragaAlpha = Math.min(1, this.c2m2Intro.mahoragaAlpha + dt * 1.4);
+      }
+      if (this.c2m2Stagger && this.c2m2Stagger.stage === 'FADE') {
+        this.c2m2Stagger.timer -= dt;
+        this.c2m2Stagger.fadeAlpha = Math.min(1, 1 - this.c2m2Stagger.timer / this.c2m2Stagger.duration);
+        if (this.c2m2Stagger.timer <= 0) {
+          const cb = this.c2m2Stagger.onDone;
+          this.c2m2Stagger.stage = 'DONE';
+          if (cb) cb();
+        }
       }
 
       if (this.c2m1Intro) {
@@ -780,29 +792,50 @@
 
       // Chapter 2 Mission 2 Opening Cutscene & Adaptation Complete Cutscene
       if (this.c2m2Intro && bossId === 'sukuna_mahoraga') {
-        Sprites.drawGojo(ctx, 250, 245, 5, 'windup', false);
-        Sprites.drawSukunaBoss(ctx, 470, 222, 1, 'attack', time, false, false);
+        Sprites.drawGojo(ctx, 240, 218, 5, 'windup', false);
+        Sprites.drawSukunaBoss(ctx, 470, 216, 1, 'attack', time, false, false);
         if (this.c2m2Intro.stage === 'SUMMON') {
           ctx.save();
           ctx.globalAlpha = this.c2m2Intro.mahoragaAlpha;
-          Sprites.drawMahoraga(ctx, 650, 224, time, 0, this.mahoragaState.wheelAngle, false);
+          Sprites.drawMahoraga(ctx, 650, 218, time, 0, this.mahoragaState.wheelAngle, false);
           ctx.restore();
         }
         return;
       }
 
       if (this.c2m2AdaptCutscene && bossId === 'sukuna_mahoraga') {
-        Sprites.drawGojo(ctx, 250, 245, 5, 'windup', this.c2m2AdaptCutscene.stage === 'DEMO');
-        Sprites.drawSukunaBoss(ctx, 470, 222, 1, 'attack', time, false, false);
-        Sprites.drawMahoraga(ctx, 640, 220, time, 3, this.mahoragaState.wheelAngle, true);
+        Sprites.drawGojo(ctx, 240, 218, 5, 'windup', this.c2m2AdaptCutscene.stage === 'DEMO');
+        Sprites.drawSukunaBoss(ctx, 470, 216, 1, 'attack', time, false, false);
+        Sprites.drawMahoraga(ctx, 640, 218, time, 3, this.mahoragaState.wheelAngle, true);
         if (this.c2m2AdaptCutscene.stage === 'DEMO') {
           ctx.save();
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 8;
           ctx.beginPath();
-          ctx.moveTo(150, 310);
-          ctx.lineTo(350, 175);
+          ctx.moveTo(150, 285);
+          ctx.lineTo(350, 155);
           ctx.stroke();
+          ctx.restore();
+        }
+        return;
+      }
+
+      if (this.c2m2Stagger && bossId === 'sukuna_mahoraga') {
+        Sprites.drawGojo(ctx, 240, 218, 5, 'windup', false);
+        Sprites.drawSukunaBoss(ctx, 435, 232, 1, 'hit', time, false, false);
+        Sprites.drawMahoraga(
+          ctx,
+          625,
+          220,
+          time,
+          this.mahoragaState.spins,
+          this.mahoragaState.wheelAngle,
+          this.mahoragaState.adapted
+        );
+        if (this.c2m2Stagger.stage === 'FADE' || this.c2m2Stagger.stage === 'DONE') {
+          ctx.save();
+          ctx.fillStyle = `rgba(0, 0, 0, ${this.c2m2Stagger.fadeAlpha})`;
+          ctx.fillRect(0, 0, 960, 680);
           ctx.restore();
         }
         return;
@@ -1062,7 +1095,9 @@
         ctx.restore();
       } else {
         // Victory screen on canvas: active character standing victorious in center!
-        if (character === 'yuki') {
+        if (character === 'gojo') {
+          Sprites.drawGojo(ctx, 480, 225, 6, 'punch', false);
+        } else if (character === 'yuki') {
           Sprites.drawYuki(ctx, 480, 225, 6, 'victory', false);
         } else if (character === 'choso') {
           Sprites.drawChoso(ctx, 480, 225, 6, 'victory', false);

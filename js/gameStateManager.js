@@ -232,6 +232,9 @@
         return [0, 2];
       }
       if (mode === 'NORMAL') {
+        if (this.battle.missionId === 'mission7') {
+          return [0, 3, 2];
+        }
         if (this.battle.missionId === 'mission_limitless') {
           const list = [0, 3];
           if (this.battle.rctCooldown === 0) list.push(4);
@@ -444,7 +447,8 @@
           ts === 'C2M1_INTRO' ||
           ts === 'C2M1_STAGGER' ||
           ts === 'C2M2_INTRO' ||
-          ts === 'C2M2_ADAPT') &&
+          ts === 'C2M2_ADAPT' ||
+          ts === 'C2M2_STAGGER') &&
         (e.code === 'Space' || e.code === 'Enter') &&
         !e.repeat
       ) {
@@ -473,7 +477,8 @@
         ts === 'C2M1_INTRO' ||
         ts === 'C2M1_STAGGER' ||
         ts === 'C2M2_INTRO' ||
-        ts === 'C2M2_ADAPT'
+        ts === 'C2M2_ADAPT' ||
+        ts === 'C2M2_STAGGER'
       ) {
         this.dialogue.advance();
       }
@@ -548,6 +553,7 @@
         !this.anim.m4Flashback &&
         (!this.anim.c2m1Intro || this.dialogue.isActive()) &&
         (!this.anim.c2m1Stagger || this.anim.c2m1Stagger.stage === 'DIALOGUE') &&
+        (!this.anim.c2m2Stagger || this.anim.c2m2Stagger.stage === 'DIALOGUE') &&
         (!this.anim.yutaEnding || this.anim.yutaEnding.stage === 'DIALOGUE') &&
         (!this.anim.m3YutaCutscene || this.anim.m3YutaCutscene.stage === 'DIALOGUE') &&
         (!this.anim.m4Story ||

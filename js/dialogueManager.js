@@ -781,6 +781,21 @@
       ]);
     }
 
+    getC2M2LimitlessChainLine(stage) {
+      if (stage === 1) return { speaker: 'gojo', text: 'Cursed Technique Lapse: Blue!' };
+      if (stage === 2) return { speaker: 'gojo', text: 'Cursed Technique Reversal: Red!' };
+      if (stage === 3) return { speaker: 'gojo', text: 'Imaginary Technique: Purple!' };
+      return { speaker: 'sukuna', text: 'Ghh—Hollow Purple?! Even with Mahoraga here, that output is monstrous!' };
+    }
+
+    getC2M2StaggerLines() {
+      return [
+        { speaker: 'sukuna', text: 'Ugh...! Pushing me back this far even with Mahoraga...' },
+        { speaker: 'gojo', text: "That's 25% left, King of Curses. Ready to call it?" },
+        { speaker: 'sukuna', text: 'Do not mistake a temporary stagger for victory, Satoru Gojo.' }
+      ];
+    }
+
     getC2M2Taunt(isMahoragaTurn, worldSlashUnlocked) {
       if (isMahoragaTurn) {
         return this.pickRandom([

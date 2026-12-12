@@ -17,7 +17,8 @@
         mission5Completed: false,
         mission6Completed: false,
         mission7Unlocked: false,
-        mission7Completed: false
+        mission7Completed: false,
+        mission8Unlocked: false
       };
       this.loadProgress();
       this.selectedChapter = 1;
@@ -153,6 +154,7 @@
           this.progress.mission6Completed = !!parsed.mission6Completed;
           this.progress.mission7Unlocked = !!parsed.mission7Unlocked || !!parsed.mission6Completed;
           this.progress.mission7Completed = !!parsed.mission7Completed;
+          this.progress.mission8Unlocked = !!parsed.mission8Unlocked || !!parsed.mission7Completed;
         }
       } catch (_) {}
     }
@@ -230,6 +232,7 @@
         this.progress.mission7Unlocked = true;
       } else if (missionId === 'mission7') {
         this.progress.mission7Completed = true;
+        this.progress.mission8Unlocked = true;
       }
       this.saveProgress();
     }

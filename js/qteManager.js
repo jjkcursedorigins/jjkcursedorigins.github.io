@@ -62,7 +62,7 @@
         const baseSpeed = phase === 3 ? 1.08 : phase === 2 ? 0.98 : 0.88;
         this.speed = baseSpeed * cfg.speedMult;
         this.targetPos = 0.44 + Math.random() * 0.36;
-      } else if (this.mode === 'limitless' || this.mode === 'gojo_fight') {
+      } else if (this.mode === 'limitless' || this.mode === 'limitless_c2m2' || this.mode === 'gojo_fight') {
         const chainConfigs = [
           { bfHalf: 0.025, greatHalf: 0.075, goodHalf: 0.15, speedMult: 1.0 },
           { bfHalf: 0.018, greatHalf: 0.068, goodHalf: 0.14, speedMult: 1.08 },
@@ -128,21 +128,22 @@
       let damage = 0;
       let color = '#94a3b8';
 
-      if (this.mode === 'limitless') {
+      if (this.mode === 'limitless' || this.mode === 'limitless_c2m2') {
         if (dist <= this.blackFlashHalf) {
           grade = 'LAPSE_BLUE';
           const stage = Math.min(4, this.chainCount + 1);
+          const isC2M2 = this.mode === 'limitless_c2m2';
           if (stage === 1) {
-            damage = 150;
+            damage = isC2M2 ? 100 : 150;
             color = '#38bdf8';
           } else if (stage === 2) {
-            damage = 220;
+            damage = isC2M2 ? 150 : 220;
             color = '#ef4444';
           } else if (stage === 3) {
-            damage = 20;
+            damage = isC2M2 ? 200 : 20;
             color = '#a855f7';
           } else {
-            damage = 60;
+            damage = isC2M2 ? 300 : 60;
             color = '#c084fc';
           }
           multiplier = 1;
@@ -385,7 +386,7 @@
       const cy = arena.y + arena.h / 2;
       const isConv = this.mode === 'convergence';
       const isStar = this.mode === 'starrage';
-      const isLim = this.mode === 'limitless';
+      const isLim = this.mode === 'limitless' || this.mode === 'limitless_c2m2';
       const isGojoFight = this.mode === 'gojo_fight';
       const isSoulStrike = this.mode === 'soulstrike';
 
