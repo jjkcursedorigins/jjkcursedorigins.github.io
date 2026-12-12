@@ -93,6 +93,7 @@
       ctx.save();
       const pad = 16;
       const hasPortrait =
+        this.current.speaker === 'gojo' ||
         this.current.speaker === 'yuji' ||
         this.current.speaker === 'sukuna' ||
         this.current.speaker === 'yuta' ||
@@ -120,7 +121,7 @@
             ? '#dc2626'
             : this.current.speaker === 'yuji'
             ? '#ff3b5c'
-            : this.current.speaker === 'yuta' || this.current.speaker === 'naoya'
+            : this.current.speaker === 'yuta' || this.current.speaker === 'naoya' || this.current.speaker === 'gojo'
             ? '#38bdf8'
             : '#a855f7';
         ctx.lineWidth = 2;
@@ -134,7 +135,9 @@
       ctx.font = '10px "Press Start 2P", monospace';
       ctx.textAlign = 'left';
       const label =
-        this.current.speaker === 'yuki'
+        this.current.speaker === 'gojo'
+          ? 'SATORU GOJO'
+          : this.current.speaker === 'yuki'
           ? 'YUKI TSUKUMO'
           : this.current.speaker === 'kenjaku'
           ? phase === 3
@@ -178,7 +181,7 @@
           ? '#ef4444'
           : this.current.speaker === 'yuji'
           ? '#ff7aa2'
-          : this.current.speaker === 'yuta' || this.current.speaker === 'naoya'
+          : this.current.speaker === 'yuta' || this.current.speaker === 'naoya' || this.current.speaker === 'gojo'
           ? '#38bdf8'
           : this.current.speaker === 'mahito'
           ? '#c084fc'
