@@ -531,8 +531,8 @@
       // 3. White-Bordered Battle Arena Box (hidden during flashback / final fade)
       if (
         !this.anim.m4Flashback &&
-        !this.anim.c2m1Intro &&
-        !this.anim.c2m1Stagger &&
+        (!this.anim.c2m1Intro || this.dialogue.isActive()) &&
+        (!this.anim.c2m1Stagger || this.anim.c2m1Stagger.stage === 'DIALOGUE') &&
         (!this.anim.yutaEnding || this.anim.yutaEnding.stage === 'DIALOGUE') &&
         (!this.anim.m3YutaCutscene || this.anim.m3YutaCutscene.stage === 'DIALOGUE') &&
         (!this.anim.m4Story ||

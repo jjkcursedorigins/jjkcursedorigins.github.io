@@ -114,7 +114,7 @@
     _pickPattern(phase) {
       let pool;
       if (this.bossId === 'sukuna_unsealed') {
-        pool = ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH'];
+        pool = ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST'];
       } else if (this.bossId === 'sukuna_boss') {
         pool = [
           'SUKUNA_CROSS_CLEAVE',
@@ -247,8 +247,9 @@
         SUKUNA_TRIPLE_ARC: 'TRIPLE CRESCENT SLASH',
         SUKUNA_PINCER_SLASH: 'PINCER GUILLOTINE',
         SUKUNA_WORLD_CUTTING_SLASH: 'WORLD CUTTING SLASH',
-        SUKUNA_DA_STRIKE: 'DOMAIN AMPLIFICATION: STRIKE',
-        SUKUNA_DA_RUSH: 'DOMAIN AMPLIFICATION: RUSH',
+        SUKUNA_DA_STRIKE: 'DOMAIN AMPLIFICATION: SURGE',
+        SUKUNA_DA_RUSH: 'DOMAIN AMPLIFICATION: BARRAGE',
+        SUKUNA_DA_TEMPEST: 'DOMAIN AMPLIFICATION: TEMPEST',
         SUKUNA_SHRINE_PUNISH: 'MALEVOLENT SHRINE'
       };
       return map[this.patternName] || 'CURSED ATTACK';
@@ -262,7 +263,8 @@
         this.patternName === 'PROJECTION_BARRAGE' ||
         this.patternName === 'CHOSO_CRIMSON_STORM' ||
         this.patternName === 'KENJAKU_UZUMAKI_SPIRAL' ||
-        this.patternName === 'KENJAKU_TRUE_UZUMAKI'
+        this.patternName === 'KENJAKU_TRUE_UZUMAKI' ||
+        this.patternName === 'SUKUNA_DA_RUSH'
       ) {
         const cx = arena.x + arena.w / 2;
         const cy = arena.y + 42;
@@ -279,7 +281,9 @@
           timer: 0.65,
           maxTimer: 0.65,
           color:
-            this.bossId === 'kenjaku'
+            this.patternName === 'SUKUNA_DA_RUSH'
+              ? '#7dd3fc'
+              : this.bossId === 'kenjaku'
               ? '#9333ea'
               : this.bossId === 'choso'
               ? '#ef4444'
@@ -874,7 +878,10 @@
         splitAt: opts.splitAt || 0,
         hasSplit: false,
         bounce: !!opts.bounce,
-        instantKill: !!opts.instantKill
+        instantKill: !!opts.instantKill,
+        bypassesInfinity: !!opts.bypassesInfinity,
+        isDomainAmp: !!opts.isDomainAmp,
+        trackTime: opts.trackTime || 0
       });
     }
 
@@ -1042,6 +1049,27 @@
         b.age += dt;
         b.life -= dt;
 
+        if (b.kind === 'domainAmpOrb' && b.curveRate !== 0) {
+          if (b.trackTime > 0) {
+            b.trackTime -= dt;
+            const toSoul = Math.atan2(this.soul.y - b.y, this.soul.x - b.x);
+            const curAng = Math.atan2(b.vy, b.vx);
+            let diff = toSoul - curAng;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const speed = Math.hypot(b.vx, b.vy);
+            const nextAng = curAng + Math.max(-b.curveRate * dt, Math.min(b.curveRate * dt, diff));
+            b.vx = Math.cos(nextAng) * speed;
+            b.vy = Math.sin(nextAng) * speed;
+          } else {
+            const curAng = Math.atan2(b.vy, b.vx);
+            const speed = Math.hypot(b.vx, b.vy);
+            const nextAng = curAng + b.curveRate * dt;
+            b.vx = Math.cos(nextAng) * speed;
+            b.vy = Math.sin(nextAng) * speed;
+          }
+        }
+
         // Unpredictable curving for Idle Transfiguration hands, Rika claws, Blood Whip, and Mahito Orb
         if (
           (b.kind === 'hand' || b.kind === 'rikaClaw' || b.kind === 'mahitoOrb') &&
@@ -1201,16 +1229,29 @@
         if (this.soul.defending) {
           dmg = Math.max(3, Math.floor(dmg * 0.4));
         }
-        this.audio.playPlayerHit();
-        this.particles.triggerShake(7, 0.22);
-        this.particles.spawnBurst(this.soul.x, this.soul.y, 16, ['#ff2957', '#ffffff', '#a855f7'], 70, 210, 0.35, 4);
-        this.particles.spawnDamageText(
-          this.soul.x,
-          this.soul.y - 16,
-          this.soul.defending ? `-${dmg} GUARD` : `-${dmg}`,
-          this.soul.defending ? '#38bdf8' : '#ff2957',
-          14
-        );
+        if (hitBullet.isDomainAmp) {
+          this.audio.playDomainAmpImpact();
+          this.particles.triggerShake(9, 0.24);
+          this.particles.spawnBurst(this.soul.x, this.soul.y, 18, ['#7dd3fc', '#38bdf8', '#ffffff'], 80, 240, 0.36, 4);
+          this.particles.spawnDamageText(
+            this.soul.x,
+            this.soul.y - 16,
+            this.soul.defending ? `-${dmg} DA GUARD` : `-${dmg} DA!`,
+            '#7dd3fc',
+            14
+          );
+        } else {
+          this.audio.playPlayerHit();
+          this.particles.triggerShake(7, 0.22);
+          this.particles.spawnBurst(this.soul.x, this.soul.y, 16, ['#ff2957', '#ffffff', '#a855f7'], 70, 210, 0.35, 4);
+          this.particles.spawnDamageText(
+            this.soul.x,
+            this.soul.y - 16,
+            this.soul.defending ? `-${dmg} GUARD` : `-${dmg}`,
+            this.soul.defending ? '#38bdf8' : '#ff2957',
+            14
+          );
+        }
         if (this.onPlayerDamaged) {
           this.onPlayerDamaged(dmg);
         }
@@ -2642,34 +2683,59 @@
         });
         this.audio.playTelegraph();
       } else if (this.patternName === 'SUKUNA_DA_STRIKE') {
-        this.spawnClock = 0.82;
+        // Dense multi-directional light-blue Domain Amplification fans + bending flankers
+        this.spawnClock = 0.46;
         this.waveCount++;
-        const tx = this.soul.x;
-        const ty = this.soul.y;
-        this.slashZones.push({
-          shape: 'circle',
-          x: tx,
-          y: ty,
-          radius: 44,
-          warnTimer: 0.64,
-          maxWarnTimer: 0.64,
-          activeTimer: 0.24,
-          damage: 24,
-          bypassesInfinity: true,
-          isDomainAmp: true,
-          hitDone: false
-        });
-        for (let k = 0; k < 3; k++) {
-          const pt = this._randomPerimeterPoint(arena, 18);
+        for (let side = 0; side < 2; side++) {
+          const fromLeft = (this.waveCount + side) % 2 === 0;
+          const sx = side === 0 ? (fromLeft ? arena.x - 10 : arena.x + arena.w + 10) : arena.x + 30 + Math.random() * (arena.w - 60);
+          const sy = side === 0 ? arena.y + 24 + Math.random() * (arena.h - 48) : (this.waveCount % 2 === 0 ? arena.y - 10 : arena.y + arena.h + 10);
+          const baseAng = Math.atan2(this.soul.y - sy, this.soul.x - sx);
+          this.telegraphs.push({
+            type: 'line',
+            x1: sx,
+            y1: sy,
+            x2: sx + Math.cos(baseAng) * 130,
+            y2: sy + Math.sin(baseAng) * 130,
+            timer: 0.34,
+            maxTimer: 0.34,
+            color: '#7dd3fc',
+            onTrigger: () => {
+              if (side === 0) this.audio.playBulletFire(1.0);
+              for (let k = -2; k <= 2; k++) {
+                const a = baseAng + k * 0.21;
+                const spd = 205 + Math.abs(k) * 12;
+                this._spawnBullet({
+                  kind: 'domainAmpOrb',
+                  x: sx,
+                  y: sy,
+                  vx: Math.cos(a) * spd,
+                  vy: Math.sin(a) * spd,
+                  curveRate: k === 0 ? 0 : (k > 0 ? -0.45 : 0.45),
+                  radius: 6.5,
+                  damage: 16,
+                  color: '#38bdf8',
+                  coreColor: '#ffffff',
+                  life: 3.2,
+                  bypassesInfinity: true,
+                  isDomainAmp: true
+                });
+              }
+            }
+          });
+        }
+        // Stray ordinary purple orbs that harmlessly deflect off Gojo's Infinity
+        if (this.waveCount % 2 === 0) {
+          const pt = this._randomPerimeterPoint(arena, 14);
           const ang = Math.atan2(this.soul.y - pt.y, this.soul.x - pt.x);
           this._spawnBullet({
             kind: 'orb',
             x: pt.x,
             y: pt.y,
-            vx: Math.cos(ang) * 200,
-            vy: Math.sin(ang) * 200,
+            vx: Math.cos(ang) * 195,
+            vy: Math.sin(ang) * 195,
             radius: 6,
-            damage: 14,
+            damage: 12,
             color: '#9333ea',
             coreColor: '#f3e8ff',
             life: 3.0,
@@ -2678,29 +2744,79 @@
         }
         this.audio.playTelegraph();
       } else if (this.patternName === 'SUKUNA_DA_RUSH') {
-        this.spawnClock = 0.88;
+        // Overlapping spiral + horizontal lane walls with a narrow safe corridor
+        this.spawnClock = 0.62;
         this.waveCount++;
-        const tx = this.soul.x;
-        const ty = this.soul.y;
-        const ang = Math.random() * Math.PI;
-        const dx = Math.cos(ang) * 170;
-        const dy = Math.sin(ang) * 170;
-        this.slashZones.push({
-          shape: 'line',
-          x1: tx - dx,
-          y1: ty - dy,
-          x2: tx + dx,
-          y2: ty + dy,
-          halfW: 18,
-          warnTimer: 0.62,
-          maxWarnTimer: 0.62,
-          activeTimer: 0.24,
-          damage: 25,
-          bypassesInfinity: true,
-          isDomainAmp: true,
-          hitDone: false
-        });
-        this.audio.playTelegraph();
+        const fromLeft = this.waveCount % 2 === 0;
+        const sx = fromLeft ? arena.x - 12 : arena.x + arena.w + 12;
+        const vx = fromLeft ? 215 : -215;
+        const gapY = arena.y + 42 + Math.random() * (arena.h - 84);
+        this.audio.playBulletFire(1.0);
+        const rows = 8;
+        for (let r = 0; r < rows; r++) {
+          const py = arena.y + 18 + (r * (arena.h - 36)) / (rows - 1);
+          if (Math.abs(py - gapY) < 26) continue;
+          this._spawnBullet({
+            kind: 'domainAmpOrb',
+            x: sx,
+            y: py,
+            vx,
+            vy: 0,
+            radius: 6.5,
+            damage: 16,
+            color: '#7dd3fc',
+            coreColor: '#ffffff',
+            life: 3.0,
+            bypassesInfinity: true,
+            isDomainAmp: true
+          });
+        }
+      } else if (this.patternName === 'SUKUNA_DA_TEMPEST') {
+        // Rapid perimeter radial burst + 3 tracking light-blue darts
+        this.spawnClock = 0.52;
+        this.waveCount++;
+        const pt = this._randomPerimeterPoint(arena, 10);
+        const count = 10;
+        const gap = Math.floor(Math.random() * count);
+        this.audio.playBulletFire(1.1);
+        for (let i = 0; i < count; i++) {
+          if (i === gap || i === (gap + 1) % count) continue;
+          const a = (Math.PI * 2 * i) / count + this.waveCount * 0.3;
+          this._spawnBullet({
+            kind: 'domainAmpOrb',
+            x: pt.x,
+            y: pt.y,
+            vx: Math.cos(a) * 185,
+            vy: Math.sin(a) * 185,
+            radius: 6.5,
+            damage: 16,
+            color: '#38bdf8',
+            coreColor: '#e0f2fe',
+            life: 3.2,
+            bypassesInfinity: true,
+            isDomainAmp: true
+          });
+        }
+        const aimAng = Math.atan2(this.soul.y - pt.y, this.soul.x - pt.x);
+        for (let k = -1; k <= 1; k++) {
+          const a = aimAng + k * 0.28;
+          this._spawnBullet({
+            kind: 'domainAmpOrb',
+            x: pt.x,
+            y: pt.y,
+            vx: Math.cos(a) * 235,
+            vy: Math.sin(a) * 235,
+            curveRate: 1.05,
+            trackTime: 0.75,
+            radius: 7,
+            damage: 18,
+            color: '#bae6fd',
+            coreColor: '#ffffff',
+            life: 3.0,
+            bypassesInfinity: true,
+            isDomainAmp: true
+          });
+        }
       } else if (this.patternName === 'SUKUNA_SHRINE_PUNISH') {
         this.spawnClock = 0.24;
         this.waveCount++;
@@ -2733,7 +2849,9 @@
       if (em.fireTimer <= 0 && this.timer < this.duration - 1.2) {
         em.fireTimer = Math.max(0.11, 0.21 - this.phase * 0.03);
         const arms =
-          this.bossId === 'kenjaku'
+          this.bossId === 'sukuna_unsealed'
+            ? 5
+            : this.bossId === 'kenjaku'
             ? this.phase >= 4
               ? 6
               : 4
@@ -2753,7 +2871,9 @@
             ? 3
             : 4;
         const spd =
-          this.bossId === 'kenjaku'
+          this.bossId === 'sukuna_unsealed'
+            ? 190
+            : this.bossId === 'kenjaku'
             ? this.phase >= 4
               ? 162
               : 195
@@ -2768,15 +2888,18 @@
             : 145 + (1 - this.hpRatio) * 70;
         for (let a = 0; a < arms; a++) {
           const ang = em.angle + (Math.PI * 2 * a) / arms;
+          const isDA = this.bossId === 'sukuna_unsealed';
           this._spawnBullet({
-            kind: 'orb',
+            kind: isDA ? 'domainAmpOrb' : 'orb',
             x: em.x,
             y: em.y,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
             radius: 6,
             damage:
-              this.bossId === 'kenjaku'
+              isDA
+                ? 16
+                : this.bossId === 'kenjaku'
                 ? 20
                 : this.bossId === 'choso'
                 ? 20
@@ -2788,7 +2911,9 @@
                   : 15
                 : 10 + this.phase * 2,
             color:
-              this.bossId === 'kenjaku'
+              isDA
+                ? '#38bdf8'
+                : this.bossId === 'kenjaku'
                 ? this.phase >= 4
                   ? a % 2 === 0
                     ? '#9333ea'
@@ -2809,7 +2934,9 @@
                 : a % 2 === 0
                 ? '#a855f7'
                 : '#38bdf8',
-            coreColor: '#ffffff'
+            coreColor: '#ffffff',
+            bypassesInfinity: isDA,
+            isDomainAmp: isDA
           });
         }
       }
@@ -3018,6 +3145,32 @@
           Sprites.drawKatanaWave(ctx, b.x, b.y, b.angle, 2.4);
         } else if (b.kind === 'mahitoOrb') {
           Sprites.drawMahitoOrb(ctx, b.x, b.y, b.radius, time, b.life / (b.maxLife || 4.0));
+        } else if (b.kind === 'domainAmpOrb') {
+          const bx = Math.round(b.x);
+          const by = Math.round(b.y);
+          // Velocity streak trail (zero particle allocation overhead)
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+          ctx.lineWidth = b.radius * 1.1;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(Math.round(b.x - b.vx * 0.045), Math.round(b.y - b.vy * 0.045));
+          ctx.stroke();
+
+          // Outer glowing light-blue halo
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.beginPath();
+          ctx.arc(bx, by, b.radius + 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = b.color || '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = b.coreColor || '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bx, by, Math.max(2.5, b.radius * 0.48), 0, Math.PI * 2);
+          ctx.fill();
         } else if (b.kind === 'human') {
           Sprites.drawTransfiguredHuman(ctx, b.x, b.y, 2.5, Math.sin(time * 18));
         } else {
