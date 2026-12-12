@@ -982,6 +982,45 @@
       this._playTone({ time: t, freq: 1400, endFreq: 65, type: 'sawtooth', duration: 0.42, gain: 0.42 });
       this._playNoise({ time: t, freq: 5200, endFreq: 420, duration: 0.36, gain: 0.4, filterType: 'bandpass', q: 0.9 });
     }
+
+    playSoulStrike() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 980, endFreq: 180, type: 'triangle', duration: 0.08, gain: 0.24 });
+      const hit = t + 0.05;
+      this._playTone({ time: hit, freq: 195, endFreq: 26, type: 'sine', duration: 0.55, gain: 0.58 });
+      this._playTone({ time: hit, freq: 392, endFreq: 587.33, type: 'triangle', duration: 0.35, gain: 0.2 });
+      this._playTone({ time: hit + 0.03, freq: 783.99, endFreq: 1174.66, type: 'sine', duration: 0.38, gain: 0.16 });
+      this._playNoise({ time: hit, freq: 3200, endFreq: 400, duration: 0.3, gain: 0.34, filterType: 'bandpass', q: 1.0 });
+    }
+
+    playDomainAmpImpact() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 145, endFreq: 32, type: 'sine', duration: 0.28, gain: 0.42 });
+      this._playTone({ time: t, freq: 220, endFreq: 75, type: 'sawtooth', duration: 0.18, gain: 0.22 });
+      this._playNoise({ time: t, freq: 1100, endFreq: 240, duration: 0.2, gain: 0.24, filterType: 'lowpass' });
+    }
+
+    playShrineClashWin() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      [587.33, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+        this._playTone({ time: t + idx * 0.045, freq: f, type: 'triangle', duration: 0.28, gain: 0.2 });
+      });
+      this._playNoise({ time: t, freq: 4200, endFreq: 800, duration: 0.3, gain: 0.24, filterType: 'bandpass' });
+    }
+
+    playUnsealFlash() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 320, endFreq: 1240, type: 'triangle', duration: 0.35, gain: 0.22 });
+      this._playNoise({ time: t + 0.08, freq: 4800, endFreq: 900, duration: 0.32, gain: 0.28, filterType: 'bandpass' });
+    }
   }
 
   global.Game = global.Game || {};

@@ -26,6 +26,7 @@
       this.starRageBannerTimer = 0;
       this.starRageChainLevel = 1;
       this.maxStarRageBannerTimer = 0;
+      this.soulStrikeBannerTimer = 0;
 
       // Phase transition / Victory / Mission 2, 3, 4 & 5 cinematics
       this.phaseCutscene = null;
@@ -43,6 +44,9 @@
       this.m4Flashback = null;   // { timer, duration, onDone }
       this.m4Story = null;       // { stage: 'MEMORY'|'REFUSAL'|'TURN_AWAY'|'FADE'|'DONE', timer, duration, fadeAlpha, onDone }
       this.transfigurationAnim = null; // { x, y, timer, duration, onDone }
+      this.c2m1Intro = null;           // { stage, timer, kenjakuAlpha, onDone }
+      this.c2m1Stagger = null;         // { stage, fadeAlpha, timer, duration, onDone }
+      this.shrineClash = null;         // { count, target, timer, maxTimer, result }
       this.chosoRegenVisual = 0;
     }
 
@@ -77,11 +81,16 @@
       const isSR = grade === 'STAR_RAGE';
       const isLim = grade === 'LAPSE_BLUE';
       const isCrit = grade === 'CRITICAL';
+      const isSoulStrike = grade === 'SOUL_STRIKE';
       const chainLevel = opts.chainLevel || 1;
       const character = opts.character || 'yuji';
-      const duration = isBF || isSR || isLim ? (chainLevel === 4 ? 1.5 : 1.25) : isConv ? 1.05 : 0.65;
+      const duration = isBF || isSR || isLim || isSoulStrike ? (chainLevel === 4 ? 1.5 : 1.25) : isConv ? 1.05 : 0.65;
 
-      if (isLim) {
+      if (isSoulStrike) {
+        this.hitStopTimer = 0.28;
+        this.soulStrikeBannerTimer = 1.2;
+        this.particles.spawnSoulStrikeExplosion(480, 210);
+      } else if (isLim) {
         this.hitStopTimer = chainLevel >= 3 ? 0.3 : 0.22;
         this.particles.spawnLimitlessEffect(480, 210, chainLevel);
       } else if (isBF) {
@@ -140,13 +149,15 @@
       }
 
       if (damage > 0) {
-        this.triggerMahitoHit(isBF || isConv || isSR || isLim || isCrit ? 0.45 : 0.22, 'hit');
+        this.triggerMahitoHit(isBF || isConv || isSR || isLim || isCrit || isSoulStrike ? 0.45 : 0.22, 'hit');
         const limNames = ['LAPSE BLUE!', 'REVERSAL RED!', 'IMAGINARY PURPLE! (UNHEALABLE)', 'HOLLOW PURPLE! (UNHEALABLE)'];
         const limColors = ['#38bdf8', '#ef4444', '#a855f7', '#c084fc'];
         this.particles.spawnDamageText(
           480,
           140,
-          isLim
+          isSoulStrike
+            ? `-${damage} SOUL STRIKE!`
+            : isLim
             ? `-${damage} ${limNames[Math.min(3, chainLevel - 1)]}`
             : isBF
             ? `-${damage} (2.5x!)`
@@ -155,7 +166,9 @@
             : isConv
             ? `-${damage} CONVERGENCE!`
             : `-${damage}`,
-          isLim
+          isSoulStrike
+            ? '#38bdf8'
+            : isLim
             ? limColors[Math.min(3, chainLevel - 1)]
             : isBF
             ? '#ff1e3c'
@@ -170,7 +183,7 @@
             : grade === 'GOOD'
             ? '#ffffff'
             : '#94a3b8',
-          isBF || isConv || isSR || isLim ? 22 : 18
+          isBF || isConv || isSR || isLim || isSoulStrike ? 22 : 18
         );
       } else {
         this.particles.spawnDamageText(480, 150, 'MISS!', '#94a3b8', 16);
@@ -433,6 +446,26 @@
       }
       if (this.maxStarRageBannerTimer > 0) {
         this.maxStarRageBannerTimer = Math.max(0, this.maxStarRageBannerTimer - dt);
+      }
+      if (this.soulStrikeBannerTimer > 0) {
+        this.soulStrikeBannerTimer = Math.max(0, this.soulStrikeBannerTimer - dt);
+      }
+
+      if (this.c2m1Intro) {
+        this.c2m1Intro.timer += dt;
+        if (this.c2m1Intro.stage === 'RED_FIRE') {
+          this.c2m1Intro.kenjakuAlpha = Math.max(0, this.c2m1Intro.kenjakuAlpha - dt * 1.15);
+        }
+      }
+
+      if (this.c2m1Stagger && this.c2m1Stagger.stage === 'FADE') {
+        this.c2m1Stagger.timer -= dt;
+        this.c2m1Stagger.fadeAlpha = Math.min(1, 1 - this.c2m1Stagger.timer / this.c2m1Stagger.duration);
+        if (this.c2m1Stagger.timer <= 0) {
+          const cb = this.c2m1Stagger.onDone;
+          this.c2m1Stagger.stage = 'DONE';
+          if (cb) cb();
+        }
       }
 
       if (this.piercingAnim) {
@@ -707,6 +740,41 @@
     drawBossAndCombatants(ctx, time, phase, bossHp, bossMaxHp, gameOverOrVictory, character = 'yuji', bossId = 'mahito') {
       const Sprites = global.Game.Sprites;
 
+      // Chapter 2 Mission 1 Opening Cutscene (Unsealing -> Red -> Kenjaku Reappears -> Sukuna Arrives)
+      if (this.c2m1Intro && bossId === 'sukuna_unsealed') {
+        const st = this.c2m1Intro.stage;
+        if (st === 'UNSEAL') {
+          Sprites.drawGojo(ctx, 310, 240, 5, 'windup', false);
+          Sprites.drawKenjaku(ctx, 680, 220, 1, 'smug', time, false);
+        } else if (st === 'RED_FIRE') {
+          Sprites.drawGojo(ctx, 310, 240, 5, 'red', true);
+          ctx.save();
+          ctx.globalAlpha = this.c2m1Intro.kenjakuAlpha;
+          Sprites.drawKenjaku(ctx, 680, 220, 1, 'hit', time, this.c2m1Intro.kenjakuAlpha > 0.6);
+          ctx.restore();
+        } else if (st === 'KENJAKU_TOP') {
+          Sprites.drawGojo(ctx, 310, 250, 5, 'windup', false);
+          Sprites.drawKenjaku(ctx, 310, 114, 1, 'smug', time, false);
+        } else if (st === 'SUKUNA_ARRIVES') {
+          Sprites.drawGojo(ctx, 270, 245, 5, 'windup', false);
+          Sprites.drawSukunaBoss(ctx, 560, 222, 1, 'attack', time, false, false);
+        }
+        return;
+      }
+
+      // Chapter 2 Mission 1 Stagger Ending
+      if (this.c2m1Stagger && bossId === 'sukuna_unsealed') {
+        Sprites.drawGojo(ctx, 270, 245, 5, 'windup', false);
+        Sprites.drawSukunaBoss(ctx, 540, 234, 1, 'hit', time, false, false);
+        if (this.c2m1Stagger.stage === 'FADE' || this.c2m1Stagger.stage === 'DONE') {
+          ctx.save();
+          ctx.fillStyle = `rgba(0, 0, 0, ${this.c2m1Stagger.fadeAlpha})`;
+          ctx.fillRect(0, 0, 960, 680);
+          ctx.restore();
+        }
+        return;
+      }
+
       // Mission 5 Introduction Cutscene: Yuki vs Kenjaku
       if (this.m5IntroActive && bossId === 'kenjaku') {
         const approach = Math.min(1, this.m5IntroTimer / 1.2);
@@ -867,7 +935,7 @@
           ctx.globalAlpha = bossDeadFade;
         }
         const shakeX = this.mahitoHitFlash > 0 ? Math.round((Math.random() - 0.5) * 14) : 0;
-        if (bossId === 'sukuna_boss') {
+        if (bossId === 'sukuna_boss' || bossId === 'sukuna_unsealed') {
           Sprites.drawSukunaBoss(
             ctx,
             480 + shakeX,
@@ -992,6 +1060,79 @@
     }
 
     drawBlackFlashOverlay(ctx, time) {
+      if (this.soulStrikeBannerTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.soulStrikeBannerTimer * 2.2);
+        ctx.fillStyle = 'rgba(4, 14, 32, 0.9)';
+        ctx.fillRect(180, 54, 600, 62);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(180, 54, 600, 62);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 28px "Press Start 2P", monospace';
+        ctx.fillStyle = '#000000';
+        ctx.fillText('SOUL STRIKE!', 484, 95);
+        ctx.fillStyle = Math.sin(time * 38) > 0 ? '#38bdf8' : '#ffffff';
+        ctx.fillText('SOUL STRIKE!', 480, 91);
+        ctx.restore();
+      }
+
+      if (this.shrineClash) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(18, 2, 6, 0.78)';
+        ctx.fillRect(0, 0, 960, 680);
+
+        const boxW = 580;
+        const boxH = 190;
+        const bx = (960 - boxW) / 2;
+        const by = 220;
+        ctx.fillStyle = 'rgba(12, 6, 20, 0.95)';
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = this.shrineClash.result === 'SUCCESS' ? '#38bdf8' : '#ff1e3c';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(bx, by, boxW, boxH);
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 14px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ff4d6d';
+        ctx.fillText('DOMAIN EXPANSION: MALEVOLENT SHRINE', 480, by + 34);
+
+        ctx.font = '12px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffffff';
+        if (this.shrineClash.result === 'SUCCESS') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('DOMAIN CLASH SUCCESS!! SHRINE INTERRUPTED!', 480, by + 76);
+        } else if (this.shrineClash.result === 'FAIL') {
+          ctx.fillStyle = '#ff1e3c';
+          ctx.fillText('CLASH FAILED — INFINITY BYPASSED!!', 480, by + 76);
+        } else {
+          ctx.fillText('MASH [SPACEBAR] TO FORCE A DOMAIN CLASH!', 480, by + 68);
+        }
+
+        // Progress bar
+        const pW = 460;
+        const pH = 26;
+        const px = (960 - pW) / 2;
+        const py = by + 94;
+        const ratio = Math.min(1, this.shrineClash.count / this.shrineClash.target);
+        ctx.fillStyle = '#1f0b14';
+        ctx.fillRect(px, py, pW, pH);
+        ctx.fillStyle = this.shrineClash.result === 'SUCCESS' ? '#38bdf8' : '#ff1e3c';
+        ctx.fillRect(px, py, Math.round(pW * ratio), pH);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px, py, pW, pH);
+
+        ctx.font = 'bold 12px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${this.shrineClash.count} / ${this.shrineClash.target}`, 480, py + 19);
+
+        ctx.font = '11px "Press Start 2P", monospace';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`TIME LEFT: ${Math.max(0, this.shrineClash.timer).toFixed(2)}s`, 480, by + 158);
+        ctx.restore();
+      }
+
       if (this.starRageBannerTimer > 0 || this.maxStarRageBannerTimer > 0) {
         ctx.save();
         if (this.starRageChainLevel >= 3 && this.starRageBannerTimer > 0) {

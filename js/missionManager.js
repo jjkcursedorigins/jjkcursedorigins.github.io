@@ -13,7 +13,9 @@
         mission3Completed: false,
         mission4Unlocked: false,
         mission4Completed: false,
-        mission5Unlocked: false
+        mission5Unlocked: false,
+        mission5Completed: false,
+        mission6Completed: false
       };
       this.loadProgress();
       this.selectedChapter = 1;
@@ -84,12 +86,13 @@
           id: 'mission6',
           chapter: 2,
           number: 6,
-          title: 'MISSION 1: ???',
-          subtitle: 'Chapter 2 — Coming Soon',
-          description: 'Placeholder encounter for Chapter 2. Something new is approaching...',
+          title: 'MISSION 1: THE UNSEALING',
+          subtitle: 'Chapter 2 — Gojo Satoru vs. Ryomen Sukuna',
+          description:
+            'Gojo is unsealed! Break through Domain Amplification, survive Malevolent Shrine, and stagger Sukuna at 50% HP using Soul Strikes.',
           allowSukuna: false,
-          forcedCharacter: null,
-          comingSoon: true
+          forcedCharacter: 'gojo',
+          comingSoon: false
         },
         {
           id: 'mission7',
@@ -143,6 +146,8 @@
           this.progress.mission4Unlocked = !!parsed.mission4Unlocked || !!parsed.mission3Completed;
           this.progress.mission4Completed = !!parsed.mission4Completed;
           this.progress.mission5Unlocked = !!parsed.mission5Unlocked || !!parsed.mission4Completed;
+          this.progress.mission5Completed = !!parsed.mission5Completed;
+          this.progress.mission6Completed = !!parsed.mission6Completed;
         }
       } catch (_) {}
     }
@@ -155,7 +160,7 @@
     }
 
     isMissionUnlocked(missionId) {
-      if (missionId === 'mission1' || missionId === 'mission_limitless') return true;
+      if (missionId === 'mission1' || missionId === 'mission6' || missionId === 'mission_limitless') return true;
       if (missionId === 'mission2') return this.progress.mission2Unlocked;
       if (missionId === 'mission3') return this.progress.mission3Unlocked;
       if (missionId === 'mission4') return this.progress.mission4Unlocked;
@@ -169,6 +174,7 @@
       if (missionId === 'mission3') return this.progress.mission3Completed;
       if (missionId === 'mission4') return this.progress.mission4Completed;
       if (missionId === 'mission5') return this.progress.mission5Completed;
+      if (missionId === 'mission6') return this.progress.mission6Completed;
       return false;
     }
 
@@ -185,7 +191,9 @@
       this.selectedChapter = chapter;
       if (chapter === 'limitless') {
         this.selectedMissionId = 'mission_limitless';
-      } else if (chapter === 1 && this.selectedMissionId === 'mission_limitless') {
+      } else if (chapter === 2) {
+        this.selectedMissionId = 'mission6';
+      } else if (chapter === 1 && (this.selectedMissionId === 'mission_limitless' || this.selectedMissionId === 'mission6')) {
         this.selectedMissionId = 'mission1';
       }
       return true;
@@ -210,6 +218,8 @@
         this.progress.mission5Unlocked = true;
       } else if (missionId === 'mission5') {
         this.progress.mission5Completed = true;
+      } else if (missionId === 'mission6') {
+        this.progress.mission6Completed = true;
       }
       this.saveProgress();
     }

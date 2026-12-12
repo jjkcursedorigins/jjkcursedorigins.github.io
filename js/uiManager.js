@@ -52,6 +52,7 @@
       this.hudChosoBadge = document.getElementById('hud-choso-badge');
       this.hudYukiBadge = document.getElementById('hud-yuki-badge');
       this.hudGojoWarning = document.getElementById('hud-gojo-warning');
+      this.hudGojoInfinityBadge = document.getElementById('hud-gojo-infinity-badge');
       this.hudInfinityWrap = document.getElementById('hud-infinity-wrap');
       this.hudInfFill = document.getElementById('hud-inf-fill');
       this.hudInfText = document.getElementById('hud-inf-text');
@@ -247,17 +248,19 @@
         missionId === 'mission3' ||
         missionId === 'mission4' ||
         missionId === 'mission5' ||
+        missionId === 'mission6' ||
         missionId === 'mission_limitless' ||
         secret.missionRestricted;
       const isChoso = missionId === 'mission3';
       const isYuki = missionId === 'mission5';
       const isGojo = missionId === 'mission_limitless';
+      const isGojoC2M1 = missionId === 'mission6';
       const isSukuna = !restricted && secret.isSukuna();
       this.btnSecretMenu.classList.toggle('hidden', !secret.unlocked || restricted);
       this.btnTitleSecret.classList.toggle('hidden', !secret.unlocked || restricted);
       this.btnSecretMenu.textContent = isSukuna ? 'CHAR: SUKUNA' : 'CHAR: YUJI';
 
-      this.hudPlayerName.textContent = isGojo
+      this.hudPlayerName.textContent = isGojo || isGojoC2M1
         ? 'GOJO SATORU'
         : isYuki
         ? 'YUKI TSUKUMO'
@@ -276,6 +279,9 @@
       if (this.hudGojoWarning) {
         this.hudGojoWarning.classList.toggle('hidden', !isGojo);
       }
+      if (this.hudGojoInfinityBadge) {
+        this.hudGojoInfinityBadge.classList.toggle('hidden', !isGojoC2M1);
+      }
       if (this.hudInfinityWrap) {
         this.hudInfinityWrap.classList.toggle('hidden', !isGojo);
       }
@@ -284,7 +290,7 @@
       }
 
       const bossLabel =
-        missionId === 'mission_limitless'
+        missionId === 'mission6' || missionId === 'mission_limitless'
           ? 'RYOMEN SUKUNA'
           : missionId === 'mission5'
           ? 'KENJAKU'
@@ -295,7 +301,7 @@
           : missionId === 'mission2'
           ? 'YUTA OKKOTSU'
           : 'MAHITO';
-      const playerLabel = isGojo
+      const playerLabel = isGojo || isGojoC2M1
         ? 'GOJO SATORU'
         : isYuki
         ? 'YUKI TSUKUMO'
@@ -359,7 +365,7 @@
 
       const sel = missionManager.getSelectedMission();
       const canStartInChapter =
-        (ch === 1 || ch === 'limitless') &&
+        (ch === 1 || ch === 2 || ch === 'limitless') &&
         sel &&
         !sel.comingSoon &&
         missionManager.isMissionUnlocked(sel.id);
@@ -676,6 +682,18 @@
         `;
         this.btnRestart.classList.remove('hidden');
         this.victoryStats.innerHTML = this._renderStatsHTML(stats);
+      } else if (name === 'VICTORY_C2M1') {
+        this.overlayVictory.classList.add('active');
+        this.victoryEyebrow.textContent = 'CHAPTER 2 // MISSION 1 COMPLETE — THE UNSEALING';
+        this.victoryTitle.textContent = 'VICTORY';
+        this.victoryQuote.textContent = '"That\'s half down, Sukuna. Next time, neither of us holds back."';
+        this.victoryProgression.classList.remove('hidden');
+        this.victoryProgression.innerHTML = `
+          <div class="mps-row"><span>CHAPTER 2 — MISSION 1: THE UNSEALING</span><span class="mps-status-done">COMPLETED</span></div>
+          <div class="mps-note">Sukuna staggered at 50% HP through Soul Strikes.</div>
+        `;
+        this.btnRestart.classList.remove('hidden');
+        this.victoryStats.innerHTML = this._renderStatsHTML(stats);
       }
     }
 
@@ -711,6 +729,8 @@
         battleState.turnState === 'M4_FLASHBACK' ||
         battleState.turnState === 'M4_MEMORY' ||
         battleState.turnState === 'M4_REFUSAL' ||
+        battleState.turnState === 'C2M1_INTRO' ||
+        battleState.turnState === 'C2M1_STAGGER' ||
         battleState.turnState === 'ENDED'
       ) {
         return;
@@ -728,9 +748,12 @@
       const isChosoBoss = battleState.bossId === 'choso';
       const isKenjaku = battleState.bossId === 'kenjaku';
       const isSukunaBoss = battleState.bossId === 'sukuna_boss';
+      const isSukunaUnsealed = battleState.bossId === 'sukuna_unsealed';
       ctx.textAlign = 'center';
       ctx.font = '11px "Press Start 2P", monospace';
-      const title = isSukunaBoss
+      const title = isSukunaUnsealed
+        ? 'RYOMEN SUKUNA // STAGGER AT 50% HP'
+        : isSukunaBoss
         ? `RYOMEN SUKUNA // LIMITLESS RUSH (${Math.floor((battleState.survivalTime || 0) / 60)}:${((battleState.survivalTime || 0) % 60).toFixed(1).padStart(4, '0')})`
         : isKenjaku
         ? battleState.phase >= 4
@@ -782,7 +805,7 @@
       ctx.strokeRect(barX - 2, barY - 2, barW + 4, barH + 4);
 
       const ratio = Math.max(0, battleState.mahitoHp / battleState.mahitoMaxHp);
-      ctx.fillStyle = isSukunaBoss
+      ctx.fillStyle = isSukunaBoss || isSukunaUnsealed
         ? '#dc2626'
         : isChosoBoss
         ? battleState.phase === 3
@@ -802,7 +825,10 @@
       ctx.fillRect(barX, barY, Math.round(barW * ratio), barH);
 
       // Phase threshold notches (60%, 25%, & 5% True Uzumaki for Kenjaku)
-      if (!isSukunaBoss) {
+      if (isSukunaUnsealed) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(Math.round(barX + barW * 0.5), barY, 3, barH);
+      } else if (!isSukunaBoss) {
         ctx.fillStyle = '#000000';
         ctx.fillRect(Math.round(barX + barW * 0.6), barY, 3, barH);
         ctx.fillRect(Math.round(barX + barW * 0.25), barY, 3, barH);
@@ -817,7 +843,7 @@
       ctx.fillText(`${battleState.mahitoHp} / ${battleState.mahitoMaxHp}`, 480, barY + 14);
 
       // Bottom-canvas Player HP summary strip
-      const isGojoPlayer = battleState.character === 'gojo' && battleState.missionId === 'mission_limitless';
+      const isGojoPlayer = battleState.character === 'gojo' && (battleState.missionId === 'mission_limitless' || battleState.missionId === 'mission6');
       const isChosoPlayer = battleState.character === 'choso' && battleState.missionId === 'mission3';
       const isYukiPlayer = battleState.character === 'yuki' && battleState.missionId === 'mission5';
       const isSukuna = !isGojoPlayer && !isChosoPlayer && !isYukiPlayer && battleState.character === 'sukuna';

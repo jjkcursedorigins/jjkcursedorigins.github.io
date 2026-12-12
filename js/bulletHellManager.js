@@ -66,6 +66,7 @@
       this.dismantleCooldown = opts.dismantleCooldown || 0;
       this.infinityActive = !!opts.infinityActive;
       this.survivalTime = opts.survivalTime || 0;
+      this.forcePattern = opts.forcePattern || null;
 
       this.soul.x = arena.x + arena.w / 2;
       this.soul.y = arena.y + arena.h / 2;
@@ -77,10 +78,12 @@
       this.onInstantTransfiguration = callbacks.onInstantTransfiguration || null;
       this.mahitoOrbSpawned = false;
 
-      this.patternName = this._pickPattern(phase);
+      this.patternName = this.forcePattern || this._pickPattern(phase);
       this.isSoulAttack = this.bossId === 'mahito';
       this.duration =
-        this.bossId === 'sukuna_boss'
+        this.patternName === 'SUKUNA_SHRINE_PUNISH'
+          ? 5.2
+          : this.bossId === 'sukuna_boss'
           ? Math.min(11.5, 7.2 + this.survivalTime / 35)
           : phase === 4
           ? 10.5
@@ -110,7 +113,9 @@
 
     _pickPattern(phase) {
       let pool;
-      if (this.bossId === 'sukuna_boss') {
+      if (this.bossId === 'sukuna_unsealed') {
+        pool = ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH'];
+      } else if (this.bossId === 'sukuna_boss') {
         pool = [
           'SUKUNA_CROSS_CLEAVE',
           'SUKUNA_GRID_DISMANTLE',
@@ -241,7 +246,10 @@
         SUKUNA_CIRCULAR_CLEAVE: 'MALEVOLENT CLEAVE RING',
         SUKUNA_TRIPLE_ARC: 'TRIPLE CRESCENT SLASH',
         SUKUNA_PINCER_SLASH: 'PINCER GUILLOTINE',
-        SUKUNA_WORLD_CUTTING_SLASH: 'WORLD CUTTING SLASH'
+        SUKUNA_WORLD_CUTTING_SLASH: 'WORLD CUTTING SLASH',
+        SUKUNA_DA_STRIKE: 'DOMAIN AMPLIFICATION: STRIKE',
+        SUKUNA_DA_RUSH: 'DOMAIN AMPLIFICATION: RUSH',
+        SUKUNA_SHRINE_PUNISH: 'MALEVOLENT SHRINE'
       };
       return map[this.patternName] || 'CURSED ATTACK';
     }
@@ -956,7 +964,10 @@
         if (sz.warnTimer > 0) {
           sz.warnTimer -= dt;
           if (sz.warnTimer <= 0) {
-            if (sz.bypassesInfinity) {
+            if (sz.isDomainAmp) {
+              this.audio.playDomainAmpImpact();
+              this.particles.triggerShake(11, 0.24);
+            } else if (sz.bypassesInfinity) {
               this.audio.playWorldCuttingSlash();
               this.particles.triggerShake(16, 0.36);
             } else {
@@ -1005,7 +1016,11 @@
                 this.particles.spawnDamageText(
                   this.soul.x,
                   this.soul.y - 16,
-                  sz.bypassesInfinity ? `-${dmg} WORLD SLASH!` : `-${dmg}`,
+                  sz.bypassesInfinity
+                    ? sz.isDomainAmp
+                      ? `-${dmg} DOMAIN AMP!`
+                      : `-${dmg} WORLD SLASH!`
+                    : `-${dmg}`,
                   sz.bypassesInfinity ? '#ffffff' : '#ff2957',
                   15
                 );
@@ -2626,6 +2641,88 @@
           hitDone: false
         });
         this.audio.playTelegraph();
+      } else if (this.patternName === 'SUKUNA_DA_STRIKE') {
+        this.spawnClock = 0.82;
+        this.waveCount++;
+        const tx = this.soul.x;
+        const ty = this.soul.y;
+        this.slashZones.push({
+          shape: 'circle',
+          x: tx,
+          y: ty,
+          radius: 44,
+          warnTimer: 0.64,
+          maxWarnTimer: 0.64,
+          activeTimer: 0.24,
+          damage: 24,
+          bypassesInfinity: true,
+          isDomainAmp: true,
+          hitDone: false
+        });
+        for (let k = 0; k < 3; k++) {
+          const pt = this._randomPerimeterPoint(arena, 18);
+          const ang = Math.atan2(this.soul.y - pt.y, this.soul.x - pt.x);
+          this._spawnBullet({
+            kind: 'orb',
+            x: pt.x,
+            y: pt.y,
+            vx: Math.cos(ang) * 200,
+            vy: Math.sin(ang) * 200,
+            radius: 6,
+            damage: 14,
+            color: '#9333ea',
+            coreColor: '#f3e8ff',
+            life: 3.0,
+            bypassesInfinity: false
+          });
+        }
+        this.audio.playTelegraph();
+      } else if (this.patternName === 'SUKUNA_DA_RUSH') {
+        this.spawnClock = 0.88;
+        this.waveCount++;
+        const tx = this.soul.x;
+        const ty = this.soul.y;
+        const ang = Math.random() * Math.PI;
+        const dx = Math.cos(ang) * 170;
+        const dy = Math.sin(ang) * 170;
+        this.slashZones.push({
+          shape: 'line',
+          x1: tx - dx,
+          y1: ty - dy,
+          x2: tx + dx,
+          y2: ty + dy,
+          halfW: 18,
+          warnTimer: 0.62,
+          maxWarnTimer: 0.62,
+          activeTimer: 0.24,
+          damage: 25,
+          bypassesInfinity: true,
+          isDomainAmp: true,
+          hitDone: false
+        });
+        this.audio.playTelegraph();
+      } else if (this.patternName === 'SUKUNA_SHRINE_PUNISH') {
+        this.spawnClock = 0.24;
+        this.waveCount++;
+        const sx = arena.x + 20 + Math.random() * (arena.w - 40);
+        const sy = arena.y + 20 + Math.random() * (arena.h - 40);
+        const ang = Math.random() * Math.PI;
+        const dx = Math.cos(ang) * 260;
+        const dy = Math.sin(ang) * 260;
+        this.slashZones.push({
+          shape: 'line',
+          x1: sx - dx,
+          y1: sy - dy,
+          x2: sx + dx,
+          y2: sy + dy,
+          halfW: 14,
+          warnTimer: 0.26,
+          maxWarnTimer: 0.26,
+          activeTimer: 0.2,
+          damage: 18,
+          bypassesInfinity: true,
+          hitDone: false
+        });
       }
     }
 
@@ -2875,15 +2972,21 @@
           }
 
           if (isWarn && sz.bypassesInfinity) {
-            showWcsWarn = true;
+            showWcsWarn = sz.isDomainAmp ? 'DA' : 'WCS';
           }
         }
         if (showWcsWarn) {
           ctx.setLineDash([]);
           ctx.font = 'bold 9px "Press Start 2P", monospace';
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText('! WORLD CUTTING SLASH (BYPASSES INFINITY) !', arena.x + arena.w / 2, arena.y + 18);
+          ctx.fillStyle = showWcsWarn === 'DA' ? '#ff4d6d' : '#ffffff';
+          ctx.fillText(
+            showWcsWarn === 'DA'
+              ? '! DOMAIN AMPLIFICATION (BYPASSES INFINITY) !'
+              : '! WORLD CUTTING SLASH (BYPASSES INFINITY) !',
+            arena.x + arena.w / 2,
+            arena.y + 18
+          );
         }
         ctx.restore();
       }

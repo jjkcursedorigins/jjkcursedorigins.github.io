@@ -305,6 +305,28 @@
       }
     }
 
+    spawnSoulStrikeExplosion(x, y) {
+      this.triggerImpactFrame(0.08, '#041226');
+      this.triggerShake(18, 0.55);
+      this.spawnRing(x, y, 260, '#38bdf8', 7, 0.48);
+      this.spawnRing(x, y, 175, '#ffffff', 5, 0.36);
+      this.spawnRing(x, y, 320, '#6366f1', 4, 0.54);
+      for (let i = 0; i < 14; i++) {
+        const ang = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.2;
+        const dist = 140 + Math.random() * 140;
+        this.spawnLightningBolt(
+          x,
+          y,
+          x + Math.cos(ang) * dist,
+          y + Math.sin(ang) * dist,
+          '#38bdf8',
+          '#ffffff',
+          0.38
+        );
+      }
+      this.spawnBurst(x, y, 64, ['#38bdf8', '#bae6fd', '#6366f1', '#ffffff'], 100, 460, 0.62, 5);
+    }
+
     spawnDamageText(x, y, text, color = '#ffffff', size = 22) {
       this.floatingTexts.push({
         x,

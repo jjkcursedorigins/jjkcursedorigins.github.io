@@ -76,6 +76,12 @@
         const baseSpeed = phase === 3 ? 1.06 : phase === 2 ? 0.96 : 0.86;
         this.speed = baseSpeed * cfg.speedMult;
         this.targetPos = 0.44 + Math.random() * 0.36;
+      } else if (this.mode === 'soulstrike') {
+        this.blackFlashHalf = 0.026;
+        this.greatHalf = 0.078;
+        this.goodHalf = 0.155;
+        this.speed = 0.90;
+        this.targetPos = 0.44 + Math.random() * 0.36;
       } else if (this.mode === 'convergence') {
         const convCfg =
           this.chainCount >= 1
@@ -181,6 +187,42 @@
         }
         this.result = { grade, damage, multiplier, color, accuracyDist: dist };
         this.resolveHoldTimer = 0.32;
+        return;
+      }
+
+      if (this.mode === 'soulstrike') {
+        const ssBase = 120;
+        if (dist <= this.blackFlashHalf) {
+          grade = 'SOUL_STRIKE';
+          multiplier = 3.16;
+          damage = 380;
+          color = '#38bdf8';
+          this.audio.playSoulStrike();
+        } else if (dist <= this.greatHalf) {
+          grade = 'GREAT';
+          multiplier = 1.67;
+          damage = 200;
+          color = '#818cf8';
+          this.audio.playGreat();
+        } else if (dist <= this.goodHalf) {
+          grade = 'GOOD';
+          multiplier = 1.0;
+          damage = ssBase;
+          color = '#bae6fd';
+          this.audio.playGood();
+        } else {
+          grade = 'MISS';
+          if (pos < 0.99 && dist <= 0.25) {
+            const prox = 1 - (dist - this.goodHalf) / (0.25 - this.goodHalf);
+            damage = Math.round(ssBase * Math.max(0.03, Math.min(0.1, prox * 0.1)));
+          } else {
+            damage = 0;
+          }
+          color = '#9ca3af';
+          this.audio.playMiss();
+        }
+        this.result = { grade, damage, multiplier, color, accuracyDist: dist };
+        this.resolveHoldTimer = grade === 'SOUL_STRIKE' ? 0.48 : 0.32;
         return;
       }
 
@@ -345,12 +387,13 @@
       const isStar = this.mode === 'starrage';
       const isLim = this.mode === 'limitless';
       const isGojoFight = this.mode === 'gojo_fight';
+      const isSoulStrike = this.mode === 'soulstrike';
 
       ctx.save();
 
       ctx.fillStyle = isStar
         ? 'rgba(18, 10, 3, 0.93)'
-        : isLim || isGojoFight
+        : isLim || isGojoFight || isSoulStrike
         ? 'rgba(5, 10, 22, 0.94)'
         : isConv
         ? 'rgba(14, 3, 6, 0.94)'
@@ -380,7 +423,8 @@
           this.result.grade === 'CONVERGENCE' ||
           this.result.grade === 'STAR_RAGE' ||
           this.result.grade === 'LAPSE_BLUE' ||
-          this.result.grade === 'CRITICAL');
+          this.result.grade === 'CRITICAL' ||
+          this.result.grade === 'SOUL_STRIKE');
       const pose =
         this.resolved && this.result.grade !== 'MISS'
           ? isConv
@@ -410,6 +454,9 @@
         const tech = techNames[Math.min(3, this.chainCount)];
         ctx.fillStyle = this.chainCount >= 2 ? '#c084fc' : this.chainCount === 1 ? '#ef4444' : '#38bdf8';
         ctx.fillText(`LIMITLESS // HIT CORE FOR ${tech}!`, cx, arena.y + 30);
+      } else if (isSoulStrike) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('SOUL STRIKE! PRESS [SPACE] OR [CLICK] AT CORE!', cx, arena.y + 30);
       } else if (isGojoFight) {
         ctx.fillStyle = '#7dd3fc';
         ctx.fillText('GOJO MARTIAL ARTS! PRESS [SPACE] OR [CLICK]!', cx, arena.y + 30);
@@ -478,6 +525,11 @@
         const coreColor =
           this.chainCount >= 2 ? '#a855f7' : this.chainCount === 1 ? '#ef4444' : '#0ea5e9';
         drawZone(this.blackFlashHalf, coreColor, pulse ? '#ffffff' : '#38bdf8');
+      } else if (isSoulStrike) {
+        drawZone(this.goodHalf, '#0369a1', '#38bdf8');
+        drawZone(this.greatHalf, '#4338ca', '#818cf8');
+        const pulse = Math.sin(time * 24) > 0;
+        drawZone(this.blackFlashHalf, '#0f172a', pulse ? '#ffffff' : '#38bdf8');
       } else if (isGojoFight) {
         drawZone(this.goodHalf, '#0284c7', '#38bdf8');
         drawZone(this.greatHalf, '#ca8a04', '#fde047');
@@ -513,8 +565,10 @@
       ctx.strokeRect(curX - 4, barY - 8, 8, barH + 16);
 
       ctx.font = '8px "Press Start 2P", monospace';
-      ctx.fillStyle = isLim ? '#7dd3fc' : isGojoFight ? '#38bdf8' : isStar ? '#fde047' : isConv ? '#fca5a5' : '#ff4d6d';
-      const coreLabel = isLim
+      ctx.fillStyle = isLim || isSoulStrike ? '#7dd3fc' : isGojoFight ? '#38bdf8' : isStar ? '#fde047' : isConv ? '#fca5a5' : '#ff4d6d';
+      const coreLabel = isSoulStrike
+        ? 'SOUL STRIKE'
+        : isLim
         ? ['LAPSE BLUE', 'REVERSAL RED', 'IMAGINARY PURPLE', 'HOLLOW PURPLE'][Math.min(3, this.chainCount)]
         : isGojoFight
         ? 'CRITICAL 2.5x'
@@ -528,7 +582,9 @@
       if (this.resolved && this.result) {
         ctx.font = 'bold 18px "Press Start 2P", monospace';
         const txt =
-          this.result.grade === 'LAPSE_BLUE'
+          this.result.grade === 'SOUL_STRIKE'
+            ? 'SOUL STRIKE!!'
+            : this.result.grade === 'LAPSE_BLUE'
             ? `${['LAPSE BLUE', 'REVERSAL RED', 'IMAGINARY PURPLE', 'HOLLOW PURPLE'][Math.min(3, this.chainCount)]}!!`
             : this.result.grade === 'BLACK_FLASH'
             ? 'BLACK FLASH!!'

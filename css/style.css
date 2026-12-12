@@ -428,6 +428,15 @@ body {
   animation: bfPulse 0.7s infinite alternate;
 }
 
+.gojo-infinity-badge {
+  font-size: 8px;
+  padding: 4px 7px;
+  background: #082338;
+  border: 2px solid #38bdf8;
+  color: #bae6fd;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+
 .infinity-meter-wrap {
   display: inline-flex;
   align-items: center;

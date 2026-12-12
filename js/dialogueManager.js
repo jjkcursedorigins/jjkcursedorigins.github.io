@@ -663,6 +663,73 @@
         { speaker: 'sukuna', text: 'Show me everything the strongest sorcerer of the modern era has left!' }
       ]);
     }
+
+    // ==================== CHAPTER 2 MISSION 1: THE UNSEALING ====================
+    getC2M1UnsealLine() {
+      return [
+        { speaker: 'gojo', text: "Finally out of that Prison Realm... Now, let's start with you, Kenjaku!" }
+      ];
+    }
+
+    getC2M1KenjakuReappearLine() {
+      return [
+        { speaker: 'kenjaku', text: 'Reversal Red? Still as reckless as ever, Satoru Gojo.' },
+        { speaker: 'gojo', text: 'Tch—how did you survive that direct hit?!' }
+      ];
+    }
+
+    getC2M1SukunaArriveLines() {
+      return [
+        { speaker: 'sukuna', text: 'Step back, Kenjaku. This one is mine.' },
+        { speaker: 'gojo', text: 'Sukuna! Looks like you changed vessels too...' },
+        { speaker: 'sukuna', text: 'Ordinary slashes will not touch your Infinity. Let us see how you handle Domain Amplification!' }
+      ];
+    }
+
+    getC2M1SoulStrikeReaction() {
+      return this.pickRandom([
+        { speaker: 'sukuna', text: 'Ghh...! A direct blow straight to the soul?!' },
+        { speaker: 'gojo', text: "That's a Soul Strike! Feel that?!" },
+        { speaker: 'sukuna', text: 'Do not get carried away, brat!' }
+      ]);
+    }
+
+    getC2M1SukunaTaunt() {
+      return this.pickRandom([
+        { speaker: 'sukuna', text: 'Domain Amplification neutralizes your Infinity on contact!' },
+        { speaker: 'gojo', text: 'Come on then—ordinary attacks will never reach me!' },
+        { speaker: 'sukuna', text: 'Let us test how fast your Six Eyes can react!' }
+      ]);
+    }
+
+    getC2M1ShrineWarning() {
+      return [
+        { speaker: 'sukuna', text: 'Enough games. Domain Expansion: Malevolent Shrine!' },
+        { speaker: 'gojo', text: 'A Domain?! Press [SPACE] 30 times to force a Domain Clash!' }
+      ];
+    }
+
+    getC2M1ShrineClashSuccess() {
+      return [
+        { speaker: 'gojo', text: 'Domain Clash! Malevolent Shrine cancelled!' },
+        { speaker: 'sukuna', text: 'Tch! You matched the expansion just in time!' }
+      ];
+    }
+
+    getC2M1ShrineClashFail() {
+      return [
+        { speaker: 'sukuna', text: 'Too slow! Be shredded by Malevolent Shrine—Infinity cannot save you inside my Domain!' },
+        { speaker: 'gojo', text: 'Ghh...! Those slashes tore right through!' }
+      ];
+    }
+
+    getC2M1StaggerLines() {
+      return [
+        { speaker: 'sukuna', text: 'Tch... That Soul Strike pushed me back.' },
+        { speaker: 'gojo', text: 'Already staggered at half strength, King of Curses? We are just warming up.' },
+        { speaker: 'sukuna', text: 'Do not misunderstand. Next time, I will not hold back my true arsenal.' }
+      ];
+    }
   }
 
   global.Game = global.Game || {};
