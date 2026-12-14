@@ -1083,6 +1083,24 @@
       this._playNoise({ time: t, freq: 6400, endFreq: 220, duration: 0.65, gain: 0.48, filterType: 'bandpass', q: 0.8 });
       this._playTone({ time: t + 0.08, freq: 165, endFreq: 22, type: 'sine', duration: 1.05, gain: 0.62 });
     }
+
+    playKamehamehaCharge() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 220, endFreq: 880, type: 'sine', duration: 0.52, gain: 0.32 });
+      this._playTone({ time: t + 0.05, freq: 330, endFreq: 1320, type: 'triangle', duration: 0.48, gain: 0.22 });
+      this._playNoise({ time: t, freq: 1600, endFreq: 4200, duration: 0.5, gain: 0.16, filterType: 'bandpass' });
+    }
+
+    playKamehamehaFire() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this._playTone({ time: t, freq: 1100, endFreq: 180, type: 'sawtooth', duration: 0.78, gain: 0.42 });
+      this._playTone({ time: t, freq: 150, endFreq: 38, type: 'sine', duration: 0.95, gain: 0.55 });
+      this._playNoise({ time: t, freq: 2800, endFreq: 380, duration: 0.85, gain: 0.42, filterType: 'lowpass' });
+    }
   }
 
   global.Game = global.Game || {};

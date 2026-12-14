@@ -337,6 +337,43 @@
       this.spawnBurst(280, 260, 95, ['#ffffff', '#38bdf8', '#ff1e3c', '#09050a'], 120, 560, 0.85, 5);
     }
 
+    spawnKamehamehaCharge(x, y) {
+      this.spawnRing(x, y, 120, '#38bdf8', 5, 0.35);
+      this.spawnRing(x, y, 75, '#ffffff', 4, 0.25);
+      this.spawnBurst(x, y, 22, ['#38bdf8', '#7dd3fc', '#bae6fd', '#ffffff'], 40, 160, 0.38, 4);
+    }
+
+    spawnKamehamehaBeam(x1, y1, x2, y2) {
+      this.triggerImpactFrame(0.14, '#0284c7');
+      this.triggerShake(26, 0.9);
+      this.beams.push({
+        x1,
+        y1,
+        x2,
+        y2,
+        width: 48,
+        life: 0.9,
+        maxLife: 0.9,
+        outerColor: '#0284c7',
+        innerColor: '#38bdf8'
+      });
+      this.spawnRing(x2, y2, 290, '#38bdf8', 8, 0.58);
+      this.spawnRing(x2, y2, 180, '#ffffff', 6, 0.42);
+      for (let i = 0; i < 8; i++) {
+        const ang = (Math.PI * 2 * i) / 8;
+        this.spawnLightningBolt(
+          x2,
+          y2,
+          x2 + Math.cos(ang) * 140,
+          y2 + Math.sin(ang) * 140,
+          '#38bdf8',
+          '#ffffff',
+          0.32
+        );
+      }
+      this.spawnBurst(x2, y2, 64, ['#38bdf8', '#7dd3fc', '#0ea5e9', '#ffffff'], 110, 480, 0.65, 5);
+    }
+
     spawnDamageText(x, y, text, color = '#ffffff', size = 22) {
       this.floatingTexts.push({
         x,
@@ -495,19 +532,19 @@
         ctx.stroke();
       }
 
-      // Piercing Blood / Plasma Wave beams
+      // Piercing Blood / Plasma Wave / Kamehameha beams
       for (const bm of this.beams) {
         const alpha = Math.max(0, bm.life / bm.maxLife);
         ctx.globalAlpha = alpha;
         ctx.lineCap = 'round';
-        ctx.strokeStyle = '#991b1b';
+        ctx.strokeStyle = bm.outerColor || '#991b1b';
         ctx.lineWidth = bm.width * 1.45;
         ctx.beginPath();
         ctx.moveTo(bm.x1, bm.y1);
         ctx.lineTo(bm.x2, bm.y2);
         ctx.stroke();
 
-        ctx.strokeStyle = '#ef4444';
+        ctx.strokeStyle = bm.innerColor || '#ef4444';
         ctx.lineWidth = bm.width;
         ctx.beginPath();
         ctx.moveTo(bm.x1, bm.y1);

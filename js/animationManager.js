@@ -58,6 +58,8 @@
       this.c2m3Intro = null;           // { stage: 'REALIZATION'|'RESOLVE', timer }
       this.c2m3FakePurple = null;      // { timer, duration, fadeAlpha, onDone }
       this.c2m3Twist = null;           // { stage: 'SURVIVE'|'SLASH'|'FALLEN'|'FADE'|'DONE', timer, duration, fadeAlpha, onDone }
+      this.kamehamehaAnim = null;      // { stage: 'CHARGE'|'FIRE', timer, duration, damage, character, hitApplied, onHitApplied, onDone }
+      this.kamehamehaBannerTimer = 0;
     }
 
     setArenaMode(mode, phase, bossId = 'mahito') {
@@ -217,6 +219,20 @@
           : 'punch',
         onDone
       };
+    }
+
+    playKamehamehaAnimation(damage, character, onHitApplied, onDone) {
+      this.kamehamehaAnim = {
+        stage: 'CHARGE',
+        timer: 0.55,
+        duration: 0.55,
+        damage,
+        character: character || 'yuji',
+        hitApplied: false,
+        onHitApplied,
+        onDone
+      };
+      this.particles.spawnKamehamehaCharge(275, 224);
     }
 
     playPiercingBloodAnimation(damage, onHitApplied, onDone) {
@@ -465,6 +481,9 @@
       if (this.wheelSpinBannerTimer > 0) {
         this.wheelSpinBannerTimer = Math.max(0, this.wheelSpinBannerTimer - dt);
       }
+      if (this.kamehamehaBannerTimer > 0) {
+        this.kamehamehaBannerTimer = Math.max(0, this.kamehamehaBannerTimer - dt);
+      }
       if (this.mahoragaState.active) {
         this.mahoragaState.wheelAngle +=
           (this.mahoragaState.targetWheelAngle - this.mahoragaState.wheelAngle) * Math.min(1, dt * 8);
@@ -543,6 +562,30 @@
             this.c2m3Twist.stage = 'DONE';
             if (cb) cb();
           }
+        }
+      }
+
+      if (this.kamehamehaAnim) {
+        this.kamehamehaAnim.timer -= dt;
+        if (this.kamehamehaAnim.stage === 'CHARGE') {
+          if (this.kamehamehaAnim.timer <= 0) {
+            this.kamehamehaAnim.stage = 'FIRE';
+            this.kamehamehaAnim.timer = 1.0;
+            this.kamehamehaAnim.duration = 1.0;
+            this.kamehamehaBannerTimer = 1.25;
+            this.hitStopTimer = 0.16;
+            this.particles.spawnKamehamehaBeam(280, 226, 515, 214);
+            this.triggerMahitoHit(0.55, 'hit');
+            this.particles.spawnDamageText(480, 138, `-${this.kamehamehaAnim.damage} KAMEHAMEHA!`, '#38bdf8', 22);
+            if (!this.kamehamehaAnim.hitApplied) {
+              this.kamehamehaAnim.hitApplied = true;
+              if (this.kamehamehaAnim.onHitApplied) this.kamehamehaAnim.onHitApplied();
+            }
+          }
+        } else if (this.kamehamehaAnim.timer <= 0) {
+          const cb = this.kamehamehaAnim.onDone;
+          this.kamehamehaAnim = null;
+          if (cb) cb();
         }
       }
 
@@ -1290,8 +1333,37 @@
         }
       }
 
-      // Piercing Blood / Plasma Wave special Choso animations
-      if (this.piercingAnim) {
+      // Piercing Blood / Plasma Wave / Kamehameha animations
+      if (this.kamehamehaAnim) {
+        const ka = this.kamehamehaAnim;
+        const kaChar = ka.character || character;
+        const kaPose = ka.stage === 'CHARGE' ? 'windup' : kaChar === 'gojo' ? 'blue' : 'punch';
+        if (kaChar === 'gojo') {
+          Sprites.drawGojo(ctx, 248, 236, 5, kaPose, true);
+        } else if (kaChar === 'yuki') {
+          Sprites.drawYuki(ctx, 248, 236, 5, kaPose, true);
+        } else if (kaChar === 'choso') {
+          Sprites.drawChoso(ctx, 248, 236, 5, ka.stage === 'CHARGE' ? 'charge' : 'piercing', true);
+        } else if (kaChar === 'sukuna') {
+          Sprites.drawSukunaAttack(ctx, 248, 236, 5, ka.stage === 'CHARGE' ? 'windup' : 'dismantle', true);
+        } else {
+          Sprites.drawYujiAttack(ctx, 248, 236, 5, kaPose, true);
+        }
+        if (ka.stage === 'CHARGE') {
+          const prog = 1 - Math.max(0, ka.timer) / ka.duration;
+          const r = 10 + prog * 24;
+          ctx.save();
+          const grad = ctx.createRadialGradient(275, 224, 2, 275, 224, r * 1.8);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.45, '#38bdf8');
+          grad.addColorStop(1, 'rgba(2, 132, 199, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(275, 224, r * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (this.piercingAnim) {
         const pose = this.piercingAnim.stage === 'CHARGE' ? 'charge' : 'piercing';
         Sprites.drawChoso(ctx, 255, 232, 5, pose, true);
       } else if (this.plasmaAnim) {
@@ -1336,6 +1408,23 @@
     }
 
     drawBlackFlashOverlay(ctx, time) {
+      if (this.kamehamehaBannerTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.kamehamehaBannerTimer * 2.2);
+        ctx.fillStyle = 'rgba(2, 16, 36, 0.88)';
+        ctx.fillRect(190, 54, 580, 62);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(190, 54, 580, 62);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 28px "Press Start 2P", monospace';
+        ctx.fillStyle = '#000000';
+        ctx.fillText('KAMEHAMEHA!', 484, 95);
+        ctx.fillStyle = Math.sin(time * 38) > 0 ? '#38bdf8' : '#ffffff';
+        ctx.fillText('KAMEHAMEHA!', 480, 91);
+        ctx.restore();
+      }
+
       if (this.soulStrikeBannerTimer > 0) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, this.soulStrikeBannerTimer * 2.2);

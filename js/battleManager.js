@@ -218,6 +218,8 @@
       this.anim.c2m3Intro = null;
       this.anim.c2m3FakePurple = null;
       this.anim.c2m3Twist = null;
+      this.anim.kamehamehaAnim = null;
+      this.anim.kamehamehaBannerTimer = 0;
       this.anim.wheelSpinBannerTimer = 0;
       this.anim.mahoragaState = {
         active: missionId === 'mission7',
@@ -1549,6 +1551,120 @@
           forcePattern
         }
       );
+    }
+
+    triggerHiddenBeamAttack() {
+      if (this.anim.kamehamehaAnim) return false;
+      const allowed =
+        this.turnState === 'PLAYER_MENU' ||
+        this.turnState === 'BF_FOLLOWUP' ||
+        this.turnState === 'CONV_FOLLOWUP' ||
+        this.turnState === 'STAR_FOLLOWUP' ||
+        this.turnState === 'LIMITLESS_FOLLOWUP' ||
+        this.turnState === 'QTE' ||
+        this.turnState === 'DODGE' ||
+        this.turnState === 'BOSS_DIALOGUE';
+      if (!allowed) return false;
+
+      this.qte.active = false;
+      if (this.bulletHell.active) {
+        this.bulletHell.interruptWithDismantle();
+      }
+      this.dialogue.clear();
+      this.bfChainCount = 0;
+      this.convChainCount = 0;
+      this.srChainCount = 0;
+      this.limChainCount = 0;
+
+      this.turnState = 'PLAYER_ANIM';
+      this.anim.setArenaMode('DIALOGUE', this.phase, this.bossId);
+      this.audio.playKamehamehaCharge();
+
+      const char = this.getCharacter();
+      let unlockedLimitlessNow = false;
+
+      this.anim.playKamehamehaAnimation(
+        2000,
+        char,
+        () => {
+          this.audio.playKamehamehaFire();
+          const raw = 2000;
+          let nextHp;
+          if (this.bossId === 'yuta') {
+            nextHp = Math.max(this.yutaMinHp, this.mahitoHp - raw);
+          } else if (this.bossId === 'naoya') {
+            nextHp = Math.max(this.naoyaFloorHp, this.mahitoHp - raw);
+          } else if (this.bossId === 'choso') {
+            nextHp = Math.max(this.chosoMinHp, this.mahitoHp - raw);
+            if (nextHp < this.mahitoHp) {
+              this.chosoRegenDelay = 0.55;
+            }
+          } else if (this.bossId === 'sukuna_boss') {
+            nextHp = Math.max(this.sukunaMinHp, this.mahitoHp - raw);
+          } else if (this.bossId === 'sukuna_unsealed') {
+            nextHp = Math.max(this.sukunaStaggerHp, this.mahitoHp - raw);
+          } else if (this.bossId === 'sukuna_mahoraga') {
+            nextHp = Math.max(this.sukunaM2StaggerHp, this.mahitoHp - raw);
+          } else {
+            nextHp = Math.max(0, this.mahitoHp - raw);
+          }
+
+          this.mahitoHp = nextHp;
+
+          if (
+            this.bossId === 'sukuna_final' &&
+            !this.c2m3LimitlessUnlocked &&
+            this.mahitoHp > 0 &&
+            this.mahitoHp <= this.c2m3LimitlessUnlockHp
+          ) {
+            this.c2m3LimitlessUnlocked = true;
+            unlockedLimitlessNow = true;
+          }
+        },
+        () => {
+          if (this.bossId === 'mahito' && this.mahitoHp <= 0) {
+            this.turnState = 'ENDED';
+            this.audio.playMusic('victory');
+            if (this.onBattleEnd) this.onBattleEnd('VICTORY', this.getSnapshot());
+            return;
+          }
+          if (this.bossId === 'kenjaku' && this.mahitoHp <= 0) {
+            this.turnState = 'ENDED';
+            this.audio.playMusic('victory');
+            if (this.onBattleEnd) this.onBattleEnd('VICTORY_YUKI_M5', this.getSnapshot());
+            return;
+          }
+          if (this.bossId === 'sukuna_unsealed' && this.mahitoHp <= this.sukunaStaggerHp) {
+            this._startC2M1StaggerEnding();
+            return;
+          }
+          if (
+            this.bossId === 'sukuna_mahoraga' &&
+            this.mahitoHp <= this.sukunaM2StaggerHp &&
+            !this.c2m2VictoryTriggered
+          ) {
+            this._startC2M2StaggerEnding();
+            return;
+          }
+          if (
+            this.bossId === 'sukuna_final' &&
+            this.mahitoHp <= 0 &&
+            !this.c2m3FakeVictoryTriggered
+          ) {
+            this._startC2M3FakeVictorySequence();
+            return;
+          }
+          if (unlockedLimitlessNow) {
+            this.turnState = 'BOSS_DIALOGUE';
+            this.dialogue.say([this.dialogue.getC2M3LimitlessUnlockNotice()], () => {
+              this._transitionToBossTurn();
+            });
+            return;
+          }
+          this._transitionToBossTurn();
+        }
+      );
+      return true;
     }
 
     _startC2M3IntroCutscene() {

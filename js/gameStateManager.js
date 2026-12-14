@@ -19,6 +19,8 @@
       this.state = 'TITLE'; // TITLE, MISSIONS, PLAYING, GAME_OVER, VICTORY, VICTORY_YUTA_SCRIPTED
       this.elapsed = 0;
       this.fakeVictoryTimer = 0;
+      this._cheatBuffer = [];
+      this._cheatLastKeyTime = 0;
 
       this.ui.bindHandlers({
         onStart: () => this.startGame(this.missions.selectedMissionId),
@@ -178,6 +180,7 @@
       this.missions.selectMission(missionId);
       this.state = 'PLAYING';
       this.fakeVictoryTimer = 0;
+      this._cheatBuffer = [];
       this.ui.showOverlay('NONE');
 
       this.battle.startBattle((outcome, stats) => {
@@ -283,6 +286,34 @@
         return [0, 2];
       }
       return [];
+    }
+
+    _handleHiddenCheatInput(e) {
+      if (this.state !== 'PLAYING') return false;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (!e.key || e.key.length !== 1) return false;
+
+      const now = performance.now();
+      if (now - this._cheatLastKeyTime > 2500) {
+        this._cheatBuffer = [];
+      }
+      this._cheatLastKeyTime = now;
+
+      const code = e.key.toLowerCase().charCodeAt(0);
+      this._cheatBuffer.push(code);
+      if (this._cheatBuffer.length > 6) {
+        this._cheatBuffer.shift();
+      }
+
+      const seq = [115, 101, 110, 115, 101, 105];
+      if (this._cheatBuffer.length === 6) {
+        for (let i = 0; i < 6; i++) {
+          if (this._cheatBuffer[i] !== seq[i]) return false;
+        }
+        this._cheatBuffer = [];
+        return this.battle.triggerHiddenBeamAttack();
+      }
+      return false;
     }
 
     handleKeyDown(e, keys) {
@@ -395,6 +426,10 @@
             this.startGame(this.missions.selectedMissionId);
           }
         }
+        return;
+      }
+
+      if (this._handleHiddenCheatInput(e)) {
         return;
       }
 
