@@ -114,7 +114,9 @@
 
     _pickPattern(phase) {
       let pool;
-      if (this.bossId === 'sukuna_mahoraga') {
+      if (this.bossId === 'sukuna_final') {
+        pool = ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST', 'SUKUNA_WORLD_CUTTING_SLASH'];
+      } else if (this.bossId === 'sukuna_mahoraga') {
         pool = this.worldSlashUnlocked
           ? ['SUKUNA_WORLD_CUTTING_SLASH', 'SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST']
           : ['SUKUNA_DA_STRIKE', 'SUKUNA_DA_RUSH', 'SUKUNA_DA_TEMPEST'];

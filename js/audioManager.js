@@ -167,6 +167,7 @@
         kenjaku3: { stepMs: 80, fn: (s, t) => this._stepKenjaku3(s, t) },
         kenjaku4: { stepMs: 68, fn: (s, t) => this._stepKenjaku4(s, t) },
         limitless: { stepMs: 82, fn: (s, t) => this._stepLimitless(s, t) },
+        melancholy: { stepMs: 185, fn: (s, t) => this._stepMelancholy(s, t) },
         victory: { stepMs: 140, fn: (s, t) => this._stepVictory(s, t) },
         gameover: { stepMs: 240, fn: (s, t) => this._stepGameOver(s, t) }
       };
@@ -574,6 +575,19 @@
       if (lead[s % 16]) this._playTone({ time: t, freq: this._noteFreq(lead[s % 16]), type: 'triangle', duration: 0.1, gain: 0.11, bus: 'music' });
       if (s % 4 === 0) this._playTone({ time: t, freq: 170, endFreq: 32, type: 'sine', duration: 0.09, gain: 0.26, bus: 'music' });
       if (s % 4 === 2) this._playNoise({ time: t, freq: 4800, duration: 0.04, gain: 0.06, filterType: 'highpass', bus: 'music' });
+    }
+
+    _stepMelancholy(step, t) {
+      // Bittersweet, solemn piano/bell motif for Gojo vs Sukuna Part 3
+      const s = step % 32;
+      const root = [45, 0, 0, 0, 41, 0, 0, 0, 43, 0, 0, 0, 40, 0, 43, 0][s % 16];
+      const melody = [69, 0, 72, 76, 0, 74, 72, 0, 69, 0, 71, 72, 0, 67, 64, 0, 65, 0, 69, 72, 0, 71, 69, 0, 64, 0, 67, 71, 0, 69, 67, 0];
+      if (root) {
+        this._playTone({ time: t, freq: this._noteFreq(root), type: 'triangle', duration: 0.55, gain: 0.16, bus: 'music' });
+      }
+      if (melody[s]) {
+        this._playTone({ time: t, freq: this._noteFreq(melody[s]), type: 'sine', duration: 0.42, gain: 0.12, bus: 'music' });
+      }
     }
 
     // ==================== SFX ====================
@@ -1057,6 +1071,17 @@
       this._playTone({ time: t + 0.06, freq: 440, type: 'triangle', duration: 0.65, gain: 0.24 });
       this._playTone({ time: t + 0.12, freq: 587.33, type: 'sawtooth', duration: 0.6, gain: 0.18 });
       this._playNoise({ time: t + 0.18, freq: 3600, endFreq: 420, duration: 0.5, gain: 0.32, filterType: 'bandpass' });
+    }
+
+    playUltimateWorldSlash() {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      // Sudden high tear -> Reality-severing cleave boom
+      this._playTone({ time: t, freq: 2100, endFreq: 90, type: 'sawtooth', duration: 0.52, gain: 0.45 });
+      this._playTone({ time: t, freq: 1200, endFreq: 48, type: 'square', duration: 0.48, gain: 0.3 });
+      this._playNoise({ time: t, freq: 6400, endFreq: 220, duration: 0.65, gain: 0.48, filterType: 'bandpass', q: 0.8 });
+      this._playTone({ time: t + 0.08, freq: 165, endFreq: 22, type: 'sine', duration: 1.05, gain: 0.62 });
     }
   }
 

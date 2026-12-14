@@ -814,6 +814,66 @@
         { speaker: 'gojo', text: 'Land Soul Strikes to keep that wheel from turning three times!' }
       ]);
     }
+
+    // ==================== CHAPTER 2 MISSION 3: MELANCHOLY BATTLE ====================
+    getC2M3IntroLines() {
+      return [
+        { speaker: 'gojo', text: "Wait... Mahoraga's wheel... Ten Shadows wasn't Sukuna's technique before." },
+        { speaker: 'gojo', text: 'That face beneath the markings... No. It cannot be...' },
+        { speaker: 'gojo', text: 'Megumi Fushiguro is Sukuna’s vessel.' },
+        { speaker: 'gojo', text: 'If I fight all out and destroy his body, Megumi will die permanently.' },
+        { speaker: 'gojo', text: 'I cannot kill him. I have to weaken Sukuna’s hold on Megumi’s soul first.' },
+        { speaker: 'sukuna', text: 'Finally put the pieces together, Satoru Gojo? Hold back if you wish—it will cost you your life.' }
+      ];
+    }
+
+    getC2M3SoulStrikeReaction(weakenedNow = false) {
+      if (weakenedNow) {
+        return {
+          speaker: 'gojo',
+          text: 'Sukuna’s hold on Megumi’s soul is cracking... Now I can safely use Limitless!'
+        };
+      }
+      return this.pickRandom([
+        { speaker: 'gojo', text: 'Hang in there, Megumi... I am separating him from you!' },
+        { speaker: 'sukuna', text: 'A gentler blow meant to reach the boy inside me? How pathetic.' },
+        { speaker: 'gojo', text: 'One more Soul Strike... keep chipping away at his control.' }
+      ]);
+    }
+
+    getC2M3LimitlessUnlockNotice() {
+      return {
+        speaker: 'gojo',
+        text: "Sukuna's control over Megumi is weakened enough! LIMITLESS is now unlocked!"
+      };
+    }
+
+    getC2M3SukunaTaunt(limitlessReady) {
+      if (limitlessReady) {
+        return this.pickRandom([
+          { speaker: 'sukuna', text: 'Stopped holding back? Show me your Limitless then, Satoru Gojo!' },
+          { speaker: 'gojo', text: 'Just a little more... Hang on, Megumi.' }
+        ]);
+      }
+      return this.pickRandom([
+        { speaker: 'sukuna', text: 'Your hesitation makes your strikes dull.' },
+        { speaker: 'gojo', text: 'Limitless is too dangerous while his grip on Megumi is strong... Use Soul Strike!' }
+      ]);
+    }
+
+    getC2M3TwistSurviveLines() {
+      return [
+        { speaker: 'sukuna', text: 'Claiming victory already... without realizing how space itself was severed?' },
+        { speaker: 'gojo', text: 'Wha—?! You are still standing?! I cannot move—!' }
+      ];
+    }
+
+    getC2M3DeathLines() {
+      return [
+        { speaker: 'sukuna', text: 'An expanded target—not you, Satoru Gojo, but the very world your Infinity occupies.' },
+        { speaker: 'gojo', text: '...Megumi... Sorry... I left the rest... to them...' }
+      ];
+    }
   }
 
   global.Game = global.Game || {};

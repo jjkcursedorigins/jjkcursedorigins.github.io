@@ -55,6 +55,9 @@
       this.mahoragaState = { active: false, spins: 0, wheelAngle: 0, targetWheelAngle: 0, adapted: false };
       this.shrineClash = null;         // { count, target, timer, maxTimer, result }
       this.chosoRegenVisual = 0;
+      this.c2m3Intro = null;           // { stage: 'REALIZATION'|'RESOLVE', timer }
+      this.c2m3FakePurple = null;      // { timer, duration, fadeAlpha, onDone }
+      this.c2m3Twist = null;           // { stage: 'SURVIVE'|'SLASH'|'FALLEN'|'FADE'|'DONE', timer, duration, fadeAlpha, onDone }
     }
 
     setArenaMode(mode, phase, bossId = 'mahito') {
@@ -496,6 +499,53 @@
         }
       }
 
+      if (this.c2m3Intro) {
+        this.c2m3Intro.timer += dt;
+      }
+
+      if (this.c2m3FakePurple) {
+        this.c2m3FakePurple.timer -= dt;
+        const p = 1 - Math.max(0, this.c2m3FakePurple.timer) / this.c2m3FakePurple.duration;
+        this.c2m3FakePurple.fadeAlpha = p > 0.65 ? Math.min(0.85, (p - 0.65) / 0.35 * 0.85) : 0;
+        if (Math.random() < 0.7) {
+          this.particles.spawnBurst(
+            480 + (Math.random() - 0.5) * 260,
+            215 + (Math.random() - 0.5) * 140,
+            3,
+            ['#c084fc', '#a855f7', '#ffffff', '#7e22ce'],
+            60,
+            280,
+            0.45,
+            5
+          );
+        }
+        if (this.c2m3FakePurple.timer <= 0) {
+          const cb = this.c2m3FakePurple.onDone;
+          this.c2m3FakePurple = null;
+          if (cb) cb();
+        }
+      }
+
+      if (this.c2m3Twist) {
+        if (this.c2m3Twist.stage === 'SLASH') {
+          this.c2m3Twist.timer -= dt;
+          if (this.c2m3Twist.timer <= 0) {
+            const cb = this.c2m3Twist.onDone;
+            this.c2m3Twist.stage = 'FALLEN';
+            this.c2m3Twist.onDone = null;
+            if (cb) cb();
+          }
+        } else if (this.c2m3Twist.stage === 'FADE') {
+          this.c2m3Twist.timer -= dt;
+          this.c2m3Twist.fadeAlpha = Math.min(1, 1 - this.c2m3Twist.timer / this.c2m3Twist.duration);
+          if (this.c2m3Twist.timer <= 0) {
+            const cb = this.c2m3Twist.onDone;
+            this.c2m3Twist.stage = 'DONE';
+            if (cb) cb();
+          }
+        }
+      }
+
       if (this.piercingAnim) {
         this.piercingAnim.timer -= dt;
         if (this.piercingAnim.timer <= 0) {
@@ -656,7 +706,9 @@
     drawBackdrop(ctx, time, phase, bossId = 'mahito') {
       // Base void black
       ctx.fillStyle =
-        bossId === 'kenjaku'
+        bossId === 'sukuna_final'
+          ? '#05060d'
+          : bossId === 'kenjaku'
           ? '#070512'
           : bossId === 'choso'
           ? '#090507'
@@ -669,7 +721,14 @@
 
       // Subtle retro perspective grid lines / subway station tiles
       ctx.save();
-      if (bossId === 'kenjaku') {
+      if (bossId === 'sukuna_final') {
+        ctx.strokeStyle =
+          this.c2m3Twist
+            ? 'rgba(220, 38, 38, 0.24)'
+            : phase === 3
+            ? 'rgba(148, 163, 184, 0.16)'
+            : 'rgba(96, 165, 250, 0.12)';
+      } else if (bossId === 'kenjaku') {
         ctx.strokeStyle =
           phase >= 4
             ? 'rgba(244, 63, 94, 0.34)'
@@ -767,6 +826,129 @@
 
     drawBossAndCombatants(ctx, time, phase, bossHp, bossMaxHp, gameOverOrVictory, character = 'yuji', bossId = 'mahito') {
       const Sprites = global.Game.Sprites;
+
+      // Chapter 2 Mission 3 Opening Cutscene (Megumi Vessel Realization)
+      if (this.c2m3Intro && bossId === 'sukuna_final') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 6, 16, 0.45)';
+        ctx.fillRect(0, 0, 960, 680);
+        const gojoPose = this.c2m3Intro.stage === 'RESOLVE' ? 'windup' : 'idle';
+        Sprites.drawGojo(ctx, 275, 240, 5, gojoPose, false);
+        Sprites.drawSukunaBoss(ctx, 565, 220, 1, 'smug', time, false, false);
+        // Faint blue-shadow memory silhouette around Sukuna hinting at Megumi
+        ctx.globalAlpha = 0.22 + 0.1 * Math.sin(time * 2.6);
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(508, 134, 114, 168);
+        ctx.restore();
+        return;
+      }
+
+      // Chapter 2 Mission 3 Fake Victory Hollow Purple Explosion
+      if (this.c2m3FakePurple && bossId === 'sukuna_final') {
+        const prog = 1 - Math.max(0, this.c2m3FakePurple.timer) / this.c2m3FakePurple.duration;
+        const bossAlpha = Math.max(0, 1 - prog * 1.35);
+        Sprites.drawGojo(ctx, 270, 240, 5, 'hollow', true);
+        if (bossAlpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = bossAlpha;
+          Sprites.drawSukunaBoss(ctx, 520, 220, phase, 'hit', time, prog < 0.55, false);
+          ctx.restore();
+        }
+        // Expanding massive Hollow Purple sphere
+        ctx.save();
+        const r = 38 + prog * 360;
+        const grad = ctx.createRadialGradient(490, 215, r * 0.15, 490, 215, r);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+        grad.addColorStop(0.38, 'rgba(192, 132, 252, 0.85)');
+        grad.addColorStop(0.75, 'rgba(126, 34, 206, 0.52)');
+        grad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(490, 215, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (this.c2m3FakePurple.fadeAlpha > 0) {
+          ctx.fillStyle = `rgba(18, 6, 32, ${this.c2m3FakePurple.fadeAlpha})`;
+          ctx.fillRect(0, 0, 960, 680);
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Chapter 2 Mission 3 Twist & Ultimate World Cutting Slash
+      if (this.c2m3Twist && bossId === 'sukuna_final') {
+        const st = this.c2m3Twist.stage;
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 2, 6, 0.72)';
+        ctx.fillRect(0, 0, 960, 680);
+
+        // Sukuna standing tattered, victorious
+        Sprites.drawSukunaBoss(ctx, 575, 216, 3, st === 'SURVIVE' ? 'attack' : 'smug', time, false, false);
+
+        if (st === 'SURVIVE') {
+          Sprites.drawGojo(ctx, 275, 240, 5, 'windup', false);
+        } else if (st === 'SLASH') {
+          const prog = 1 - Math.max(0, this.c2m3Twist.timer) / this.c2m3Twist.duration;
+          Sprites.drawGojo(ctx, 275, 240, 5, 'windup', false);
+          // Reality-cleaving flash and colossal spatial cut
+          if (prog < 0.28) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${0.42 * (1 - prog / 0.28)})`;
+            ctx.fillRect(0, 0, 960, 680);
+          }
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 34;
+          ctx.beginPath();
+          ctx.moveTo(0, 395);
+          ctx.lineTo(960, 75);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ff1e3c';
+          ctx.lineWidth = 18;
+          ctx.beginPath();
+          ctx.moveTo(0, 395);
+          ctx.lineTo(960, 75);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(0, 395);
+          ctx.lineTo(960, 75);
+          ctx.stroke();
+
+          // Orthogonal secondary cleave across Gojo
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(95, 115);
+          ctx.lineTo(445, 345);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 20px "Press Start 2P", monospace';
+          ctx.fillStyle = '#000000';
+          ctx.fillText('ULTIMATE WORLD CUTTING SLASH', 483, 83);
+          ctx.fillStyle = Math.sin(time * 42) > 0 ? '#ff1e3c' : '#ffffff';
+          ctx.fillText('ULTIMATE WORLD CUTTING SLASH', 480, 80);
+        } else {
+          // Fallen Gojo silhouette on the dark floor
+          ctx.fillStyle = '#0b1020';
+          ctx.fillRect(210, 294, 130, 26);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(218, 286, 36, 22);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(256, 296, 78, 20);
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(244, 314, 52, 10);
+        }
+
+        if (st === 'FADE' || st === 'DONE') {
+          ctx.fillStyle = `rgba(0, 0, 0, ${this.c2m3Twist.fadeAlpha})`;
+          ctx.fillRect(0, 0, 960, 680);
+        }
+        ctx.restore();
+        return;
+      }
 
       // Chapter 2 Mission 1 Opening Cutscene (Unsealing -> Red -> Kenjaku Reappears -> Sukuna Arrives)
       if (this.c2m1Intro && bossId === 'sukuna_unsealed') {
@@ -1027,7 +1209,7 @@
           );
           const ms = this.mahoragaState;
           Sprites.drawMahoraga(ctx, 615, 222, time, ms.spins, ms.wheelAngle, ms.adapted);
-        } else if (bossId === 'sukuna_boss' || bossId === 'sukuna_unsealed') {
+        } else if (bossId === 'sukuna_boss' || bossId === 'sukuna_unsealed' || bossId === 'sukuna_final') {
           Sprites.drawSukunaBoss(
             ctx,
             480 + shakeX,

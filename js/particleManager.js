@@ -327,6 +327,16 @@
       this.spawnBurst(x, y, 64, ['#38bdf8', '#bae6fd', '#6366f1', '#ffffff'], 100, 460, 0.62, 5);
     }
 
+    spawnUltimateWorldSlashFX() {
+      this.triggerImpactFrame(0.24, '#000000');
+      this.triggerShake(32, 1.15);
+      this.addSlash(40, 440, 920, 120, 0.85, 16, '#ffffff');
+      this.addSlash(40, 446, 920, 126, 0.75, 8, '#000000');
+      this.spawnRing(280, 260, 380, '#ffffff', 9, 0.7);
+      this.spawnRing(280, 260, 260, '#ff1e3c', 6, 0.55);
+      this.spawnBurst(280, 260, 95, ['#ffffff', '#38bdf8', '#ff1e3c', '#09050a'], 120, 560, 0.85, 5);
+    }
+
     spawnDamageText(x, y, text, color = '#ffffff', size = 22) {
       this.floatingTexts.push({
         x,

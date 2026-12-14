@@ -18,7 +18,8 @@
         mission6Completed: false,
         mission7Unlocked: false,
         mission7Completed: false,
-        mission8Unlocked: false
+        mission8Unlocked: false,
+        mission8Completed: false
       };
       this.loadProgress();
       this.selectedChapter = 1;
@@ -113,12 +114,13 @@
           id: 'mission8',
           chapter: 2,
           number: 8,
-          title: 'MISSION 3: ???',
-          subtitle: 'Chapter 2 — Coming Soon',
-          description: 'Placeholder encounter for Chapter 2. Stay tuned for future updates.',
+          title: 'MISSION 3: MELANCHOLY BATTLE',
+          subtitle: 'Chapter 2 — Gojo Satoru vs. Ryomen Sukuna (Part 3)',
+          description:
+            "Gojo realizes Megumi Fushiguro is Sukuna's vessel. Use Soul Strikes to weaken his hold—and witness the devastating conclusion.",
           allowSukuna: false,
-          forcedCharacter: null,
-          comingSoon: true
+          forcedCharacter: 'gojo',
+          comingSoon: false
         },
         {
           id: 'mission_limitless',
@@ -155,6 +157,7 @@
           this.progress.mission7Unlocked = !!parsed.mission7Unlocked || !!parsed.mission6Completed;
           this.progress.mission7Completed = !!parsed.mission7Completed;
           this.progress.mission8Unlocked = !!parsed.mission8Unlocked || !!parsed.mission7Completed;
+          this.progress.mission8Completed = !!parsed.mission8Completed;
         }
       } catch (_) {}
     }
@@ -173,6 +176,7 @@
       if (missionId === 'mission4') return this.progress.mission4Unlocked;
       if (missionId === 'mission5') return this.progress.mission5Unlocked;
       if (missionId === 'mission7') return this.progress.mission7Unlocked;
+      if (missionId === 'mission8') return this.progress.mission8Unlocked;
       return false;
     }
 
@@ -184,6 +188,7 @@
       if (missionId === 'mission5') return this.progress.mission5Completed;
       if (missionId === 'mission6') return this.progress.mission6Completed;
       if (missionId === 'mission7') return this.progress.mission7Completed;
+      if (missionId === 'mission8') return this.progress.mission8Completed;
       return false;
     }
 
@@ -233,6 +238,8 @@
       } else if (missionId === 'mission7') {
         this.progress.mission7Completed = true;
         this.progress.mission8Unlocked = true;
+      } else if (missionId === 'mission8') {
+        this.progress.mission8Completed = true;
       }
       this.saveProgress();
     }

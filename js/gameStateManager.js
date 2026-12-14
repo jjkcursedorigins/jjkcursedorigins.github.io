@@ -18,11 +18,15 @@
 
       this.state = 'TITLE'; // TITLE, MISSIONS, PLAYING, GAME_OVER, VICTORY, VICTORY_YUTA_SCRIPTED
       this.elapsed = 0;
+      this.fakeVictoryTimer = 0;
 
       this.ui.bindHandlers({
         onStart: () => this.startGame(this.missions.selectedMissionId),
         onRetry: () => this.startGame(this.missions.selectedMissionId),
-        onRestart: () => this.startGame(this.missions.selectedMissionId),
+        onRestart: () => {
+          if (this.state === 'VICTORY_C2M3_FAKE') return;
+          this.startGame(this.missions.selectedMissionId);
+        },
         onAttack: () => this.battle.chooseAttack(),
         onDismantle: () => this.battle.chooseDismantle(),
         onLimitless: () => this.battle.chooseLimitless(),
@@ -40,7 +44,10 @@
         onSelectChapter: (ch) => this.selectChapter(ch),
         onSelectMission: (id) => this.selectMission(id),
         onStartSelectedMission: () => this.startGame(this.missions.selectedMissionId),
-        onVictoryContinue: () => this.openMissionSelect()
+        onVictoryContinue: () => {
+          if (this.state === 'VICTORY_C2M3_FAKE') return;
+          this.openMissionSelect();
+        }
       });
 
       this._syncAllUI();
@@ -51,7 +58,14 @@
       const mId = this.missions.selectedMissionId;
       const activeMId = this.state === 'PLAYING' ? this.battle.missionId : mId;
       if (this.state === 'PLAYING') {
-        if (activeMId === 'mission6' || activeMId === 'mission7' || activeMId === 'mission_limitless') this.secret.setMissionRestricted(true, 'gojo');
+        if (
+          activeMId === 'mission6' ||
+          activeMId === 'mission7' ||
+          activeMId === 'mission8' ||
+          activeMId === 'mission_limitless'
+        ) {
+          this.secret.setMissionRestricted(true, 'gojo');
+        }
         else if (activeMId === 'mission5') this.secret.setMissionRestricted(true, 'yuki');
         else if (activeMId === 'mission4') this.secret.setMissionRestricted(true, 'yuji');
         else if (activeMId === 'mission3') this.secret.setMissionRestricted(true, 'choso');
@@ -105,6 +119,7 @@
           this.battle.missionId === 'mission5' ||
           this.battle.missionId === 'mission6' ||
           this.battle.missionId === 'mission7' ||
+          this.battle.missionId === 'mission8' ||
           this.battle.missionId === 'mission_limitless')
       ) {
         return;
@@ -127,7 +142,9 @@
         this.state === 'VICTORY_YUJI_M4' ||
         this.state === 'VICTORY_YUKI_M5' ||
         this.state === 'VICTORY_C2M1' ||
-        this.state === 'VICTORY_C2M2'
+        this.state === 'VICTORY_C2M2' ||
+        this.state === 'VICTORY_C2M3_FAKE' ||
+        this.state === 'VICTORY_C2M3_REAL'
       ) {
         const snap = this.battle.getSnapshot();
         this.ui.showOverlay(this.state, snap, snap.character);
@@ -160,6 +177,7 @@
       }
       this.missions.selectMission(missionId);
       this.state = 'PLAYING';
+      this.fakeVictoryTimer = 0;
       this.ui.showOverlay('NONE');
 
       this.battle.startBattle((outcome, stats) => {
@@ -198,6 +216,16 @@
           this.state = 'VICTORY_C2M2';
           this._syncAllUI();
           this.ui.showOverlay('VICTORY_C2M2', stats, 'gojo');
+        } else if (outcome === 'VICTORY_C2M3_FAKE') {
+          // Fake victory: do NOT complete mission8 yet, disable buttons/keyboard, wait for twist
+          this.state = 'VICTORY_C2M3_FAKE';
+          this.fakeVictoryTimer = 3.2;
+          this.ui.showOverlay('VICTORY_C2M3_FAKE', stats, 'gojo');
+        } else if (outcome === 'VICTORY_C2M3_REAL') {
+          this.missions.completeMission('mission8');
+          this.state = 'VICTORY_C2M3_REAL';
+          this._syncAllUI();
+          this.ui.showOverlay('VICTORY_C2M3_REAL', stats, 'gojo');
         } else {
           this.state = 'GAME_OVER';
           this.ui.showOverlay('GAME_OVER', stats, stats.character);
@@ -232,6 +260,9 @@
         return [0, 2];
       }
       if (mode === 'NORMAL') {
+        if (this.battle.missionId === 'mission8') {
+          return this.battle.c2m3LimitlessUnlocked ? [0, 3, 2] : [0, 2];
+        }
         if (this.battle.missionId === 'mission7') {
           return [0, 3, 2];
         }
@@ -255,6 +286,11 @@
     }
 
     handleKeyDown(e, keys) {
+      if (this.state === 'VICTORY_C2M3_FAKE') {
+        e.preventDefault();
+        return;
+      }
+
       if (e.code === 'KeyM') {
         const muted = this.audio.toggleMute();
         this.ui.btnMute.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
@@ -270,6 +306,7 @@
             this.battle.missionId === 'mission5' ||
             this.battle.missionId === 'mission6' ||
             this.battle.missionId === 'mission7' ||
+            this.battle.missionId === 'mission8' ||
             this.battle.missionId === 'mission_limitless')) ||
         (this.state !== 'PLAYING' &&
           (this.missions.selectedMissionId === 'mission2' ||
@@ -278,6 +315,7 @@
             this.missions.selectedMissionId === 'mission5' ||
             this.missions.selectedMissionId === 'mission6' ||
             this.missions.selectedMissionId === 'mission7' ||
+            this.missions.selectedMissionId === 'mission8' ||
             this.missions.selectedMissionId === 'mission_limitless'));
       if (
         !isRestrictedMission &&
@@ -349,7 +387,8 @@
             this.state === 'VICTORY_YUJI_M4' ||
             this.state === 'VICTORY_YUKI_M5' ||
             this.state === 'VICTORY_C2M1' ||
-            this.state === 'VICTORY_C2M2'
+            this.state === 'VICTORY_C2M2' ||
+            this.state === 'VICTORY_C2M3_REAL'
           ) {
             this.openMissionSelect();
           } else {
@@ -448,7 +487,9 @@
           ts === 'C2M1_STAGGER' ||
           ts === 'C2M2_INTRO' ||
           ts === 'C2M2_ADAPT' ||
-          ts === 'C2M2_STAGGER') &&
+          ts === 'C2M2_STAGGER' ||
+          ts === 'C2M3_INTRO' ||
+          ts === 'C2M3_TWIST') &&
         (e.code === 'Space' || e.code === 'Enter') &&
         !e.repeat
       ) {
@@ -478,7 +519,9 @@
         ts === 'C2M1_STAGGER' ||
         ts === 'C2M2_INTRO' ||
         ts === 'C2M2_ADAPT' ||
-        ts === 'C2M2_STAGGER'
+        ts === 'C2M2_STAGGER' ||
+        ts === 'C2M3_INTRO' ||
+        ts === 'C2M3_TWIST'
       ) {
         this.dialogue.advance();
       }
@@ -493,6 +536,23 @@
       if (this.secret.unlockCutscene || this.secret.menuOpen) {
         this.particles.update(dt * 0.35, snap.bossId === 'mahito' && snap.phase === 3);
         this.ui.updateHUD(snap, 'NONE');
+        return;
+      }
+
+      if (this.state === 'VICTORY_C2M3_FAKE') {
+        this.particles.update(dt, false);
+        this.anim.update(dt, snap.phase, snap.bossId);
+        this.fakeVictoryTimer -= dt;
+        if (this.fakeVictoryTimer <= 0.9 && this.fakeVictoryTimer > 0) {
+          this.ui.overlayVictory.style.opacity = String(Math.max(0, this.fakeVictoryTimer / 0.9));
+        }
+        if (this.fakeVictoryTimer <= 0) {
+          this.fakeVictoryTimer = 0;
+          this.ui.overlayVictory.style.opacity = '';
+          this.state = 'PLAYING';
+          this.ui.showOverlay('NONE');
+          this.battle.startC2M3Twist();
+        }
         return;
       }
 
@@ -532,7 +592,9 @@
         this.state === 'VICTORY_YUJI_M4' ||
         this.state === 'VICTORY_YUKI_M5' ||
         this.state === 'VICTORY_C2M1' ||
-        this.state === 'VICTORY_C2M2'
+        this.state === 'VICTORY_C2M2' ||
+        this.state === 'VICTORY_C2M3_FAKE' ||
+        this.state === 'VICTORY_C2M3_REAL'
           ? 'VICTORY'
           : this.state === 'GAME_OVER'
           ? 'GAME_OVER'
@@ -551,6 +613,8 @@
       // 3. White-Bordered Battle Arena Box (hidden during flashback / final fade)
       if (
         !this.anim.m4Flashback &&
+        !this.anim.c2m3FakePurple &&
+        (!this.anim.c2m3Twist || this.dialogue.isActive()) &&
         (!this.anim.c2m1Intro || this.dialogue.isActive()) &&
         (!this.anim.c2m1Stagger || this.anim.c2m1Stagger.stage === 'DIALOGUE') &&
         (!this.anim.c2m2Stagger || this.anim.c2m2Stagger.stage === 'DIALOGUE') &&

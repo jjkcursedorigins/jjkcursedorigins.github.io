@@ -22,6 +22,7 @@
       if (
         this.missionId === 'mission6' ||
         this.missionId === 'mission7' ||
+        this.missionId === 'mission8' ||
         this.missionId === 'mission_limitless'
       ) {
         return 'gojo';
@@ -37,12 +38,14 @@
       this.yujiMaxHp =
         this.missionId === 'mission_limitless'
           ? 200
-          : this.missionId === 'mission6' || this.missionId === 'mission7'
+          : this.missionId === 'mission6' || this.missionId === 'mission7' || this.missionId === 'mission8'
           ? 150
           : 100;
       this.yujiHp = this.yujiMaxHp;
       this.mahitoMaxHp =
-        this.bossId === 'sukuna_mahoraga'
+        this.bossId === 'sukuna_final'
+          ? 2800
+          : this.bossId === 'sukuna_mahoraga'
           ? 3200
           : this.bossId === 'sukuna_unsealed'
           ? 3000
@@ -64,6 +67,10 @@
       this.sukunaStaggerHp = 1500; // Chapter 2 Mission 1 stagger target (50% of 3000)
       this.sukunaM2StaggerHp = 800; // Chapter 2 Mission 2 stagger target (25% of 3200)
       this.c2m2VictoryTriggered = false;
+      this.c2m3LimitlessUnlockHp = 1120; // 40% of 2800 HP
+      this.c2m3LimitlessUnlocked = false;
+      this.c2m3FakeVictoryTriggered = false;
+      this.c2m3TwistTriggered = false;
       this.adaptationSpins = 0;
       this.worldSlashUnlocked = false;
       this.lastWasMahoraga = false;
@@ -128,6 +135,7 @@
         survivalTime: this.survivalTime,
         adaptationSpins: this.adaptationSpins,
         worldSlashUnlocked: this.worldSlashUnlocked,
+        c2m3LimitlessUnlocked: this.c2m3LimitlessUnlocked,
         transfigured: this.transfigured,
         character: this.getCharacter(),
         turnState: this.turnState
@@ -155,7 +163,9 @@
     startBattle(onBattleEnd, missionId = 'mission1') {
       this.missionId = missionId;
       this.bossId =
-        missionId === 'mission7'
+        missionId === 'mission8'
+          ? 'sukuna_final'
+          : missionId === 'mission7'
           ? 'sukuna_mahoraga'
           : missionId === 'mission6'
           ? 'sukuna_unsealed'
@@ -172,7 +182,12 @@
           : 'mahito';
 
       if (this.secret) {
-        if (missionId === 'mission6' || missionId === 'mission7' || missionId === 'mission_limitless') {
+        if (
+          missionId === 'mission6' ||
+          missionId === 'mission7' ||
+          missionId === 'mission8' ||
+          missionId === 'mission_limitless'
+        ) {
           this.secret.setMissionRestricted(true, 'gojo');
         } else if (missionId === 'mission5') {
           this.secret.setMissionRestricted(true, 'yuki');
@@ -200,6 +215,9 @@
       this.anim.c2m2Intro = null;
       this.anim.c2m2AdaptCutscene = null;
       this.anim.c2m2Stagger = null;
+      this.anim.c2m3Intro = null;
+      this.anim.c2m3FakePurple = null;
+      this.anim.c2m3Twist = null;
       this.anim.wheelSpinBannerTimer = 0;
       this.anim.mahoragaState = {
         active: missionId === 'mission7',
@@ -217,7 +235,9 @@
       this.anim.m5IntroTimer = 0;
       this.anim.setArenaMode('DIALOGUE', this.phase, this.bossId);
 
-      if (this.bossId === 'sukuna_mahoraga') {
+      if (this.bossId === 'sukuna_final') {
+        this._startC2M3IntroCutscene();
+      } else if (this.bossId === 'sukuna_mahoraga') {
         this._startC2M2IntroCutscene();
       } else if (this.bossId === 'sukuna_unsealed') {
         this._startC2M1IntroCutscene();
@@ -286,7 +306,11 @@
 
       const char = this.getCharacter();
       let statusHint;
-      if (this.bossId === 'sukuna_mahoraga') {
+      if (this.bossId === 'sukuna_final') {
+        statusHint = this.c2m3LimitlessUnlocked
+          ? "Sukuna's hold on Megumi is weakened! LIMITLESS is unlocked — finish it!"
+          : 'Hold back to save Megumi! Use SOUL STRIKE (LIMITLESS unlocks <= 40% HP).';
+      } else if (this.bossId === 'sukuna_mahoraga') {
         statusHint = this.worldSlashUnlocked
           ? "ADAPTATION COMPLETE! Watch out for Sukuna's World Cutting Slash!"
           : `Mahoraga Wheel: ${this.adaptationSpins}/3 SPINS — Land SOUL STRIKE to delay adaptation!`;
@@ -413,7 +437,9 @@
       const char = this.getCharacter();
       const isM3Choso = this.missionId === 'mission3' && char === 'choso';
       const isM5Yuki = this.missionId === 'mission5' && char === 'yuki';
-      const isC2M1Gojo = (this.missionId === 'mission6' || this.missionId === 'mission7') && char === 'gojo';
+      const isC2M1Gojo =
+        (this.missionId === 'mission6' || this.missionId === 'mission7' || this.missionId === 'mission8') &&
+        char === 'gojo';
       const isGojo = this.missionId === 'mission_limitless' && char === 'gojo';
       this.qte.start(
         this.phase,
@@ -441,7 +467,13 @@
     }
 
     chooseLimitless() {
-      if (this.missionId !== 'mission_limitless' && this.missionId !== 'mission7') return;
+      if (
+        this.missionId !== 'mission_limitless' &&
+        this.missionId !== 'mission7' &&
+        !(this.missionId === 'mission8' && this.c2m3LimitlessUnlocked)
+      ) {
+        return;
+      }
       if (
         this.turnState !== 'PLAYER_MENU' &&
         !(this.turnState === 'LIMITLESS_FOLLOWUP' && this.limChainCount < 4)
@@ -460,7 +492,10 @@
         {
           chainCount: this.limChainCount,
           character: 'gojo',
-          mode: this.missionId === 'mission7' ? 'limitless_c2m2' : 'limitless'
+          mode:
+            this.missionId === 'mission7' || this.missionId === 'mission8'
+              ? 'limitless_c2m2'
+              : 'limitless'
         }
       );
     }
@@ -630,6 +665,69 @@
     _resolveQTE(result) {
       this.turnState = 'PLAYER_ANIM';
       this.anim.setArenaMode('DIALOGUE', this.phase, this.bossId);
+
+      // CHAPTER 2 MISSION 3: MELANCHOLY BATTLE (GOJO VS SUKUNA PART 3)
+      if (this.bossId === 'sukuna_final') {
+        const dmg = Math.min(this.mahitoHp, result.damage);
+        this.mahitoHp = Math.max(0, this.mahitoHp - dmg);
+        this.totalDamage += dmg;
+
+        let justUnlockedLimitless = false;
+        if (!this.c2m3LimitlessUnlocked && this.mahitoHp > 0 && this.mahitoHp <= this.c2m3LimitlessUnlockHp) {
+          this.c2m3LimitlessUnlocked = true;
+          justUnlockedLimitless = true;
+        }
+
+        const isLim = result.grade === 'LAPSE_BLUE';
+        if (isLim) {
+          this.limChainCount = Math.min(4, this.limChainCount + 1);
+          this.limitlessChains++;
+          this.anim.playPlayerAttackAnimation(
+            'LAPSE_BLUE',
+            dmg,
+            () => {
+              if (this.mahitoHp <= 0 && !this.c2m3FakeVictoryTriggered) {
+                this._startC2M3FakeVictorySequence();
+                return;
+              }
+              this.turnState = 'BOSS_DIALOGUE';
+              this.dialogue.say([this.dialogue.getC2M2LimitlessChainLine(this.limChainCount)], () => {
+                this._enterLimitlessFollowupMenu();
+              });
+            },
+            { character: 'gojo', chainLevel: this.limChainCount, noUnhealable: true }
+          );
+          return;
+        }
+
+        this.limChainCount = 0;
+        const isSS = result.grade === 'SOUL_STRIKE';
+        this.anim.playPlayerAttackAnimation(
+          result.grade,
+          dmg,
+          () => {
+            if (this.mahitoHp <= 0 && !this.c2m3FakeVictoryTriggered) {
+              this._startC2M3FakeVictorySequence();
+              return;
+            }
+            if (justUnlockedLimitless) {
+              this.turnState = 'BOSS_DIALOGUE';
+              this.dialogue.say([this.dialogue.getC2M3LimitlessUnlockNotice()], () => {
+                this._transitionToBossTurn();
+              });
+            } else if (isSS) {
+              this.turnState = 'BOSS_DIALOGUE';
+              this.dialogue.say([this.dialogue.getC2M3SoulStrikeReaction(this.c2m3LimitlessUnlocked)], () => {
+                this._transitionToBossTurn();
+              });
+            } else {
+              this._transitionToBossTurn();
+            }
+          },
+          { character: 'gojo', chainLevel: 1 }
+        );
+        return;
+      }
 
       // CHAPTER 2 MISSION 2: GOJO VS SUKUNA & MAHORAGA (STAGGER AT 25% HP)
       if (this.bossId === 'sukuna_mahoraga') {
@@ -1034,6 +1132,18 @@
       const char = this.getCharacter();
       const ratio = this.mahitoHp / this.mahitoMaxHp;
 
+      if (this.bossId === 'sukuna_final') {
+        this.phase = ratio <= 0.35 ? 3 : ratio <= 0.7 ? 2 : 1;
+        this.turnState = 'BOSS_DIALOGUE';
+        const lines = [];
+        if (extraPrefixLine) lines.push(extraPrefixLine);
+        lines.push(this.dialogue.getC2M3SukunaTaunt(this.c2m3LimitlessUnlocked));
+        this.dialogue.say(lines, () => {
+          this._startBulletHell();
+        });
+        return;
+      }
+
       if (this.bossId === 'sukuna_mahoraga') {
         this.lastWasMahoraga = !this.lastWasMahoraga;
         if (this.lastWasMahoraga) {
@@ -1429,7 +1539,9 @@
           bossId: this.bossId,
           dismantleCooldown: this.dismantleCooldown,
           infinityActive:
-            this.bossId === 'sukuna_unsealed' || this.bossId === 'sukuna_mahoraga'
+            this.bossId === 'sukuna_unsealed' ||
+            this.bossId === 'sukuna_mahoraga' ||
+            this.bossId === 'sukuna_final'
               ? true
               : this.infinityTimer > 0,
           survivalTime: this.survivalTime,
@@ -1437,6 +1549,92 @@
           forcePattern
         }
       );
+    }
+
+    _startC2M3IntroCutscene() {
+      this.turnState = 'C2M3_INTRO';
+      this.audio.playMusic('melancholy');
+      this.anim.c2m3Intro = { stage: 'REALIZATION', timer: 0 };
+
+      this.dialogue.say(this.dialogue.getC2M3IntroLines(), () => {
+        if (this.turnState !== 'C2M3_INTRO') return;
+        this.anim.c2m3Intro = null;
+        this._enterPlayerMenu(false);
+      });
+    }
+
+    _startC2M3FakeVictorySequence() {
+      if (this.c2m3FakeVictoryTriggered) return;
+      this.c2m3FakeVictoryTriggered = true;
+      this.bulletHell.active = false;
+      this.turnState = 'C2M3_FAKE_VICTORY';
+      this.audio.stopMusic();
+      this.audio.playLimitlessTechnique(4);
+      this.particles.triggerShake(28, 1.45);
+      this.particles.spawnLimitlessEffect(490, 215, 4);
+      this.anim.setArenaMode('DIALOGUE', this.phase, 'sukuna_final');
+      this.dialogue.clear();
+
+      this.anim.c2m3FakePurple = {
+        timer: 2.2,
+        duration: 2.2,
+        fadeAlpha: 0,
+        onDone: () => {
+          this.turnState = 'ENDED_FAKE';
+          this.audio.playMusic('victory');
+          if (this.onBattleEnd) {
+            this.onBattleEnd('VICTORY_C2M3_FAKE', this.getSnapshot());
+          }
+        }
+      };
+    }
+
+    startC2M3Twist() {
+      if (this.c2m3TwistTriggered) return;
+      this.c2m3TwistTriggered = true;
+      this.bulletHell.active = false;
+      this.turnState = 'C2M3_TWIST';
+      this.audio.stopMusic();
+      this.dialogue.clear();
+      this.anim.c2m3FakePurple = null;
+      this.anim.setArenaMode('DIALOGUE', this.phase, 'sukuna_final');
+      this.anim.c2m3Twist = {
+        stage: 'SURVIVE',
+        timer: 0,
+        duration: 1.5,
+        fadeAlpha: 0,
+        onDone: null
+      };
+
+      this.dialogue.say(this.dialogue.getC2M3TwistSurviveLines(), () => {
+        if (this.turnState !== 'C2M3_TWIST') return;
+        this.dialogue.clear();
+        this.anim.c2m3Twist.stage = 'SLASH';
+        this.anim.c2m3Twist.timer = 1.65;
+        this.anim.c2m3Twist.duration = 1.65;
+        this.anim.hitStopTimer = 0.28;
+        this.audio.playUltimateWorldSlash();
+        this.particles.spawnUltimateWorldSlashFX();
+
+        this.anim.c2m3Twist.onDone = () => {
+          this.yujiHp = 0;
+          this.particles.spawnDamageText(275, 220, '-9999 WORLD CUTTING SLASH!', '#ff1e3c', 18);
+          this.dialogue.say(this.dialogue.getC2M3DeathLines(), () => {
+            if (this.turnState !== 'C2M3_TWIST') return;
+            this.dialogue.clear();
+            this.anim.c2m3Twist.stage = 'FADE';
+            this.anim.c2m3Twist.timer = 1.6;
+            this.anim.c2m3Twist.duration = 1.6;
+            this.anim.c2m3Twist.onDone = () => {
+              this.turnState = 'ENDED';
+              this.audio.playMusic('melancholy');
+              if (this.onBattleEnd) {
+                this.onBattleEnd('VICTORY_C2M3_REAL', this.getSnapshot());
+              }
+            };
+          });
+        };
+      });
     }
 
     _startC2M2IntroCutscene() {
@@ -1716,7 +1914,7 @@
     }
 
     update(dt, keys) {
-      if (this.turnState === 'ENDED') return;
+      if (this.turnState === 'ENDED' || this.turnState === 'ENDED_FAKE') return;
 
       if (this.bossId === 'sukuna_boss') {
         this.survivalTime += dt;
@@ -1762,7 +1960,9 @@
           this.infinityTimer = Math.max(0, this.infinityTimer - dt);
         }
         this.bulletHell.infinityActive =
-          this.bossId === 'sukuna_unsealed' || this.bossId === 'sukuna_mahoraga'
+          this.bossId === 'sukuna_unsealed' ||
+          this.bossId === 'sukuna_mahoraga' ||
+          this.bossId === 'sukuna_final'
             ? true
             : this.infinityTimer > 0;
         this.bulletHell.survivalTime = this.survivalTime;

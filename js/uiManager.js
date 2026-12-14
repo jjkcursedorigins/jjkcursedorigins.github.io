@@ -73,6 +73,7 @@
       this.btnVictoryContinue = document.getElementById('btn-victory-continue');
 
       this.selectedMenuIndex = 0; // 0 = FIGHT, 1 = DISMANTLE (if visible), 2 = DEFEND
+      this.fakeVictoryLocked = false;
     }
 
     bindHandlers(handlers) {
@@ -91,6 +92,7 @@
       });
 
       this.btnRestart.addEventListener('click', (e) => {
+        if (this.fakeVictoryLocked) return;
         e.currentTarget.blur();
         this.audio.init();
         this.audio.playMenuSelect();
@@ -197,6 +199,7 @@
       });
 
       this.btnVictoryContinue.addEventListener('click', (e) => {
+        if (this.fakeVictoryLocked) return;
         e.currentTarget.blur();
         this.audio.init();
         this.audio.playMenuSelect();
@@ -250,12 +253,13 @@
         missionId === 'mission5' ||
         missionId === 'mission6' ||
         missionId === 'mission7' ||
+        missionId === 'mission8' ||
         missionId === 'mission_limitless' ||
         secret.missionRestricted;
       const isChoso = missionId === 'mission3';
       const isYuki = missionId === 'mission5';
       const isGojo = missionId === 'mission_limitless';
-      const isGojoC2M1 = missionId === 'mission6' || missionId === 'mission7';
+      const isGojoC2M1 = missionId === 'mission6' || missionId === 'mission7' || missionId === 'mission8';
       const isSukuna = !restricted && secret.isSukuna();
       this.btnSecretMenu.classList.toggle('hidden', !secret.unlocked || restricted);
       this.btnTitleSecret.classList.toggle('hidden', !secret.unlocked || restricted);
@@ -291,7 +295,9 @@
       }
 
       const bossLabel =
-        missionId === 'mission7'
+        missionId === 'mission8'
+          ? 'RYOMEN SUKUNA [FINAL]'
+          : missionId === 'mission7'
           ? 'SUKUNA & MAHORAGA'
           : missionId === 'mission6' || missionId === 'mission_limitless'
           ? 'RYOMEN SUKUNA'
@@ -403,6 +409,9 @@
 
       const isGojo = battleState.character === 'gojo' && battleState.missionId === 'mission_limitless';
       const isGojoC2M2 = battleState.character === 'gojo' && battleState.missionId === 'mission7';
+      const isGojoC2M3 = battleState.character === 'gojo' && battleState.missionId === 'mission8';
+      const isGojoC2M3Lim = isGojoC2M3 && !!battleState.c2m3LimitlessUnlocked;
+      const canUseLimitless = isGojo || isGojoC2M2 || isGojoC2M3Lim;
       const isChoso = battleState.character === 'choso' && battleState.missionId === 'mission3';
       const isYuki = battleState.character === 'yuki' && battleState.missionId === 'mission5';
 
@@ -421,8 +430,8 @@
 
       // Combo Chain Badge
       this.hudChainBadge.classList.toggle('starrage', isYuki);
-      this.hudChainBadge.classList.toggle('limitless', isGojo || isGojoC2M2);
-      if (isGojo || isGojoC2M2) {
+      this.hudChainBadge.classList.toggle('limitless', isGojo || isGojoC2M2 || isGojoC2M3);
+      if (isGojo || isGojoC2M2 || isGojoC2M3) {
         if (battleState.limChainCount > 0) {
           this.hudChainBadge.classList.remove('hidden');
           const names = ['LAPSE BLUE', 'REVERSAL RED', 'IMAGINARY PURPLE', 'HOLLOW PURPLE'];
@@ -488,16 +497,19 @@
       const isNormalMenu = menuMode === 'NORMAL';
       const isDodgeCounter = menuMode === 'DODGE' && isSukuna && battleState.bossId === 'mahito';
 
-      // FIGHT / ATTACK AGAIN button
+      // FIGHT / SOUL STRIKE / ATTACK AGAIN button
       this.btnAttack.classList.toggle('hidden', isForcedDefend);
-      this.btnAttackLabel.textContent = isFollowUp ? 'ATTACK AGAIN' : 'FIGHT';
+      this.btnAttackLabel.textContent = isFollowUp ? 'ATTACK AGAIN' : isGojoC2M3 ? 'SOUL STRIKE' : 'FIGHT';
       this.btnAttack.disabled = !(isNormalMenu || isFollowUp);
 
       // Gojo LIMITLESS, RCT, INFINITY buttons
       const showGojoCmds = isGojo && !isForcedDefend;
-      const showLimBtn = (isGojo || isGojoC2M2) && !isForcedDefend && !isFollowUp && menuMode !== 'DODGE';
+      const showLimBtn = (isGojo || isGojoC2M2 || isGojoC2M3) && !isForcedDefend && !isFollowUp && menuMode !== 'DODGE';
       this.btnLimitless.classList.toggle('hidden', !showLimBtn);
-      this.btnLimitless.disabled = !((isGojo || isGojoC2M2) && isNormalMenu);
+      if (this.btnLimitlessLabel) {
+        this.btnLimitlessLabel.textContent = isGojoC2M3 && !isGojoC2M3Lim ? 'LIMITLESS (LOCK)' : 'LIMITLESS';
+      }
+      this.btnLimitless.disabled = !(canUseLimitless && isNormalMenu);
 
       this.btnRCT.classList.toggle('hidden', !(showGojoCmds && !isFollowUp && menuMode !== 'DODGE'));
       const rctCd = battleState.rctCooldown || 0;
@@ -534,7 +546,7 @@
       const menuActive = isNormalMenu || isFollowUp || isForcedDefend;
       this.btnAttack.classList.toggle('selected', menuActive && this.selectedMenuIndex === 0 && !isForcedDefend);
       this.btnDismantle.classList.toggle('selected', menuActive && showDismantle && this.selectedMenuIndex === 1 && canDismantleNow);
-      this.btnLimitless.classList.toggle('selected', menuActive && (isGojo || isGojoC2M2) && this.selectedMenuIndex === 3 && isNormalMenu);
+      this.btnLimitless.classList.toggle('selected', menuActive && canUseLimitless && this.selectedMenuIndex === 3 && isNormalMenu);
       this.btnRCT.classList.toggle('selected', menuActive && isGojo && this.selectedMenuIndex === 4 && isNormalMenu && rctCd === 0);
       this.btnInfinity.classList.toggle('selected', menuActive && isGojo && this.selectedMenuIndex === 5 && canInf);
       this.btnDefend.classList.toggle('selected', menuActive && (isForcedDefend || this.selectedMenuIndex === 2));
@@ -571,7 +583,11 @@
         this.controlsHint.textContent =
           `BLACK FLASH CHAIN x${battleState.bfChainCount}! Choose ATTACK AGAIN (narrower timing) or DEFEND!`;
       } else if (isNormalMenu) {
-        this.controlsHint.textContent = isYuki
+        this.controlsHint.textContent = isGojoC2M3
+          ? isGojoC2M3Lim
+            ? 'LIMITLESS unlocked! Use SOUL STRIKE, LIMITLESS chain, or DEFEND (-60% DMG).'
+            : 'Hold back for Megumi! Use SOUL STRIKE to weaken Sukuna (LIMITLESS unlocks <= 40% HP).'
+          : isYuki
           ? 'Your turn! Time FIGHT for STAR RAGE (2.5x), or DEFEND (-60% DMG).'
           : isChoso
           ? 'Your turn! Time FIGHT to compress blood for CONVERGENCE, or DEFEND (-60% DMG).'
@@ -579,11 +595,14 @@
           ? 'Your turn! FIGHT (QTE), DISMANTLE (3.5x Slash), or DEFEND (-60% DMG).'
           : 'Your turn! [A/D] or Click FIGHT (QTE) / DEFEND (-60% incoming damage).';
       } else if (battleState.turnState === 'QTE') {
-        this.controlsHint.textContent = isYuki
-          ? 'STAR RAGE QTE: Press [SPACE] or [CLICK] at the golden core!'
-          : isChoso
-          ? 'BLOOD MANIPULATION QTE: Press [SPACE] or [CLICK] at the crimson CONVERGENCE core!'
-          : 'QTE ACTIVE: Press [SPACE] or [CLICK] when the bar hits the crimson BLACK FLASH core!';
+        this.controlsHint.textContent =
+          battleState.character === 'gojo'
+            ? 'CURSED TECHNIQUE QTE: Press [SPACE] or [CLICK] at the luminous blue core!'
+            : isYuki
+            ? 'STAR RAGE QTE: Press [SPACE] or [CLICK] at the golden core!'
+            : isChoso
+            ? 'BLOOD MANIPULATION QTE: Press [SPACE] or [CLICK] at the crimson CONVERGENCE core!'
+            : 'QTE ACTIVE: Press [SPACE] or [CLICK] when the bar hits the crimson BLACK FLASH core!';
       } else if (battleState.turnState === 'DODGE') {
         this.controlsHint.textContent =
           isSukuna && cd === 0 && battleState.bossId === 'mahito'
@@ -595,6 +614,8 @@
     }
 
     showOverlay(name, stats, character = 'yuji') {
+      this.fakeVictoryLocked = false;
+      this.overlayVictory.style.opacity = '';
       this.overlayTitle.classList.remove('active');
       this.overlayMissions.classList.remove('active');
       this.overlayGameOver.classList.remove('active');
@@ -708,7 +729,32 @@
         this.victoryProgression.classList.remove('hidden');
         this.victoryProgression.innerHTML = `
           <div class="mps-row"><span>CHAPTER 2 — MISSION 2: THE ADAPTATION</span><span class="mps-status-done">COMPLETED</span></div>
+          <div class="mps-row"><span>CHAPTER 2 — MISSION 3: MELANCHOLY BATTLE</span><span class="mps-status-open">UNLOCKED</span></div>
           <div class="mps-note">Sukuna staggered at 25% HP — Chapter 2, Mission 2 completed.</div>
+        `;
+        this.btnRestart.classList.remove('hidden');
+        this.victoryStats.innerHTML = this._renderStatsHTML(stats);
+      } else if (name === 'VICTORY_C2M3_FAKE') {
+        this.fakeVictoryLocked = true;
+        this.overlayVictory.classList.add('active');
+        this.victoryEyebrow.textContent = 'CHAPTER 2 // MISSION 3 — MELANCHOLY BATTLE';
+        this.victoryTitle.textContent = 'VICTORY';
+        this.victoryQuote.textContent = '"You weren\'t even that strong!"';
+        this.victoryProgression.classList.add('hidden');
+        this.victoryProgression.innerHTML = '';
+        this.btnRestart.classList.remove('hidden');
+        this.victoryStats.innerHTML = this._renderStatsHTML(stats);
+      } else if (name === 'VICTORY_C2M3_REAL') {
+        this.fakeVictoryLocked = false;
+        this.overlayVictory.classList.add('active');
+        this.victoryEyebrow.textContent = 'CHAPTER 2 // MISSION 3 COMPLETE — MELANCHOLY BATTLE';
+        this.victoryTitle.textContent = 'VICTORY';
+        this.victoryQuote.textContent =
+          '"You were magnificent, Gojo Satoru. I shall never forget you for as long as I live."';
+        this.victoryProgression.classList.remove('hidden');
+        this.victoryProgression.innerHTML = `
+          <div class="mps-row"><span>CHAPTER 2 — MISSION 3: MELANCHOLY BATTLE</span><span class="mps-status-done">COMPLETED</span></div>
+          <div class="mps-note">Sukuna survived Hollow Purple and ended the duel with Ultimate World Cutting Slash.</div>
         `;
         this.btnRestart.classList.remove('hidden');
         this.victoryStats.innerHTML = this._renderStatsHTML(stats);
@@ -752,6 +798,10 @@
         battleState.turnState === 'C2M2_INTRO' ||
         battleState.turnState === 'C2M2_ADAPT' ||
         battleState.turnState === 'C2M2_STAGGER' ||
+        battleState.turnState === 'C2M3_INTRO' ||
+        battleState.turnState === 'C2M3_FAKE_VICTORY' ||
+        battleState.turnState === 'C2M3_TWIST' ||
+        battleState.turnState === 'ENDED_FAKE' ||
         battleState.turnState === 'ENDED'
       ) {
         return;
@@ -771,9 +821,14 @@
       const isSukunaBoss = battleState.bossId === 'sukuna_boss';
       const isSukunaUnsealed = battleState.bossId === 'sukuna_unsealed';
       const isSukunaMaho = battleState.bossId === 'sukuna_mahoraga';
+      const isSukunaFinal = battleState.bossId === 'sukuna_final';
       ctx.textAlign = 'center';
       ctx.font = '11px "Press Start 2P", monospace';
-      const title = isSukunaMaho
+      const title = isSukunaFinal
+        ? battleState.c2m3LimitlessUnlocked
+          ? 'RYOMEN SUKUNA // LIMITLESS UNLOCKED (VESSEL WEAKENED)'
+          : 'RYOMEN SUKUNA // HOLD BACK FOR MEGUMI (LIMITLESS <= 40%)'
+        : isSukunaMaho
         ? battleState.worldSlashUnlocked
           ? 'SUKUNA & MAHORAGA // ADAPTED (WORLD SLASH UNLOCKED)'
           : `SUKUNA & MAHORAGA // WHEEL: ${battleState.adaptationSpins || 0}/3 SPINS`
@@ -831,7 +886,7 @@
       ctx.strokeRect(barX - 2, barY - 2, barW + 4, barH + 4);
 
       const ratio = Math.max(0, battleState.mahitoHp / battleState.mahitoMaxHp);
-      ctx.fillStyle = isSukunaBoss || isSukunaUnsealed || isSukunaMaho
+      ctx.fillStyle = isSukunaBoss || isSukunaUnsealed || isSukunaMaho || isSukunaFinal
         ? '#dc2626'
         : isChosoBoss
         ? battleState.phase === 3
@@ -854,6 +909,9 @@
       if (isSukunaUnsealed) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(Math.round(barX + barW * 0.5), barY, 3, barH);
+      } else if (isSukunaFinal) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(Math.round(barX + barW * 0.4), barY, 3, barH);
       } else if (isSukunaMaho) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(Math.round(barX + barW * 0.25), barY, 3, barH);
@@ -872,7 +930,7 @@
       ctx.fillText(`${battleState.mahitoHp} / ${battleState.mahitoMaxHp}`, 480, barY + 14);
 
       // Bottom-canvas Player HP summary strip
-      const isGojoPlayer = battleState.character === 'gojo' && (battleState.missionId === 'mission_limitless' || battleState.missionId === 'mission6' || battleState.missionId === 'mission7');
+      const isGojoPlayer = battleState.character === 'gojo' && (battleState.missionId === 'mission_limitless' || battleState.missionId === 'mission6' || battleState.missionId === 'mission7' || battleState.missionId === 'mission8');
       const isChosoPlayer = battleState.character === 'choso' && battleState.missionId === 'mission3';
       const isYukiPlayer = battleState.character === 'yuki' && battleState.missionId === 'mission5';
       const isSukuna = !isGojoPlayer && !isChosoPlayer && !isYukiPlayer && battleState.character === 'sukuna';
